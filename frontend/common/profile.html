@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>My Profile — School Result Management System</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/edurank-student.css?v=20261210a" />
+  <link rel="stylesheet" href="../css/bottom-nav.css?v=20261207l" />
+</head>
+
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-header"></header>
+      <main class="app-content">
+        <div id="profile-alert" class="alert hidden" role="status"></div>
+
+        <section class="card" style="max-width:600px;">
+          <div class="card-header">
+            <h2 style="margin:0;">Account Profile</h2>
+            <span id="profile-role-badge" class="badge badge-neutral">Loading...</span>
+          </div>
+
+          <form id="profile-form">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="prof-first">First Name</label>
+                <input class="form-control" id="prof-first" type="text" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="prof-last">Last Name</label>
+                <input class="form-control" id="prof-last" type="text" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-email">Email</label>
+              <input class="form-control" id="prof-email" type="email" />
+            </div>
+
+            <div id="teacher-extra" class="hidden">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="prof-phone">Phone</label>
+                  <input class="form-control" id="prof-phone" type="text" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-dept">Department</label>
+                  <input class="form-control" id="prof-dept" type="text" />
+                </div>
+              </div>
+            </div>
+
+            <div id="student-extra" class="hidden">
+              <div class="alert alert-info" id="student-academic-info"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+          </form>
+        </section>
+
+        <!-- Student ID Card Photo Section (Student Only) -->
+        <section id="student-photo-card" class="card hidden" style="max-width:600px;margin-top:1.25rem;">
+          <div class="card-header">
+            <div>
+              <h2 style="margin:0;">ID Card Photograph</h2>
+              <p class="text-xs text-muted" style="margin:0.25rem 0 0;">This photograph appears on your 3D Student ID
+                Card.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="prof-photo-trigger" class="er-photo-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span id="prof-photo-trigger-label">Upload Photo</span>
+              </button>
+              <button type="button" id="prof-photo-remove" class="btn btn-secondary btn-sm hidden"
+                style="border-radius:999px;font-size:0.74rem;padding:6px 12px;">
+                Remove Photo
+              </button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:1rem;margin-top:0.75rem;">
+            <div id="prof-photo-preview"
+              style="width:88px;height:88px;border-radius:50%;border:2.5px solid #BFC9D5;background:#F3F6FA;color:#102C54;font-weight:700;font-size:1.35rem;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+              ST</div>
+            <div class="text-sm text-muted">
+              Supported formats: <strong>JPG, JPEG, PNG, WebP</strong> (max 5 MB).<br />
+              After saving, your updated photo appears on your Home 3D ID Card.
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Student Profile Photo Upload & Crop Modal -->
+  <div id="er-photo-modal" class="er-photo-modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="er-photo-modal-title">
+    <div class="er-photo-modal">
+      <div class="er-photo-modal-head">
+        <h3 id="er-photo-modal-title" class="er-photo-modal-title">Update ID Card Photo</h3>
+        <button type="button" id="er-photo-close" class="er-photo-modal-close" aria-label="Close photo dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="er-photo-feedback" class="alert hidden" role="status"></div>
+
+      <div class="er-photo-pickers">
+        <label class="er-photo-pick-btn" style="position:relative;overflow:hidden;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="m21 15-5-5L5 21" />
+          </svg>
+          <span>Choose from Gallery</span>
+          <input type="file" id="er-photo-file-input" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;" />
+        </label>
+        <label class="er-photo-pick-btn" style="position:relative;overflow:hidden;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span>Take Photo</span>
+          <input type="file" id="er-photo-camera-input" accept="image/*" capture="user"
+            style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;" />
+        </label>
+      </div>
+
+      <div id="er-crop-wrap" class="hidden" style="flex-direction:column;gap:10px;">
+        <div id="er-crop-stage" class="er-photo-crop-stage" title="Drag to adjust framing">
+          <canvas id="er-crop-canvas" width="440" height="440"></canvas>
+        </div>
+        <div class="er-photo-zoom-row">
+          <span>Zoom</span>
+          <input type="range" id="er-crop-zoom" min="1" max="3" step="0.05" value="1" aria-label="Zoom photo" />
+        </div>
+        <p class="text-xs text-muted" style="margin:0;text-align:center;">Drag image to center your face inside the
+          circle.</p>
+      </div>
+
+      <div class="er-photo-modal-actions">
+        <button type="button" id="er-photo-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="er-photo-save" class="btn btn-primary" disabled>Save Photo</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAppShell } from "../js/components/navigation.js?v=20261207k";
+    import { apiRequest, getApiBaseUrl } from "../js/api.js";
+    import { getAuthState, requireAuth, setAuthState } from "../js/auth.js";
+    import { escapeHtml, hideAlert, showAlert } from "../js/ui.js";
+
+    function resolveMediaUrl(url) {
+      if (!url) return null;
+      if (/^https?:\/\//i.test(url) || url.startsWith("data:") || url.startsWith("blob:")) return url;
+      const origin = getApiBaseUrl().replace(/\/api\/?$/, "");
+      return `${origin}${url.startsWith("/") ? url : `/${url}`}`;
+    }
+
+    const auth = requireAuth();
+    if (auth) {
+      initAppShell({ role: auth.role, activeKey: "profile", pageTitle: "My Profile" });
+    }
+
+    const alertEl = document.getElementById("profile-alert");
+    const roleBadge = document.getElementById("profile-role-badge");
+
+    async function loadProfile() {
+      try {
+        const res = await apiRequest("/auth/profile/");
+        const p = res.data;
+        roleBadge.textContent = p.role === "teacher" ? "Teacher" : "Student";
+        document.getElementById("prof-first").value = p.first_name || "";
+        document.getElementById("prof-last").value = p.last_name || "";
+        document.getElementById("prof-email").value = p.email || "";
+
+        if (p.role === "teacher") {
+          document.getElementById("teacher-extra").classList.remove("hidden");
+          document.getElementById("prof-phone").value = p.phone || "";
+          document.getElementById("prof-dept").value = p.department || "";
+        } else if (p.role === "student") {
+          document.getElementById("student-extra").classList.remove("hidden");
+          document.getElementById("student-academic-info").textContent =
+            `Register No: ${p.register_number} | ${p.school_class_name} - ${p.division_name}`;
+
+          const meRes = await apiRequest("/students/me/").catch(() => null);
+          const photoUrl = meRes?.data?.photo_url || null;
+          document.getElementById("student-photo-card").classList.remove("hidden");
+          renderPhotoPreview(photoUrl, p.full_name);
+        }
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      }
+    }
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert(alertEl);
+      const payload = {
+        first_name: document.getElementById("prof-first").value.trim(),
+        last_name: document.getElementById("prof-last").value.trim(),
+        email: document.getElementById("prof-email").value.trim(),
+      };
+      if (auth.role === "teacher") {
+        payload.phone = document.getElementById("prof-phone").value.trim();
+        payload.department = document.getElementById("prof-dept").value.trim();
+      }
+      try {
+        const res = await apiRequest("/auth/profile/", {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        const latestAuth = getAuthState() || auth;
+        setAuthState({
+          ...latestAuth,
+          user: res.data,
+          displayName: res.data.full_name,
+        });
+        showAlert(alertEl, "Profile updated successfully.", "success");
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      }
+    });
+
+    function renderPhotoPreview(photoUrl, fullName = "Student") {
+      const preview = document.getElementById("prof-photo-preview");
+      const label = document.getElementById("prof-photo-trigger-label");
+      const removeBtn = document.getElementById("prof-photo-remove");
+      const resolved = resolveMediaUrl(photoUrl);
+      if (label) label.textContent = resolved ? "Change Photo" : "Upload Photo";
+      if (removeBtn) removeBtn.classList.toggle("hidden", !resolved);
+      if (!preview) return;
+      if (resolved) {
+        preview.innerHTML = `<img src="${escapeHtml(resolved)}" crossorigin="anonymous" alt="ID Card Photo" style="width:100%;height:100%;object-fit:cover;" />`;
+        const imgEl = preview.querySelector("img");
+        imgEl?.addEventListener("error", () => {
+          showAlert(alertEl, "Unable to load profile photo.", "danger");
+        });
+      } else {
+        const parts = String(fullName || "ST").trim().split(/\s+/).filter(Boolean);
+        const initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : (parts[0] || "ST").slice(0, 2).toUpperCase();
+        preview.textContent = initials;
+      }
+    }
+
+    function initProfilePhotoUpload() {
+      const modal = document.getElementById("er-photo-modal");
+      const triggerBtn = document.getElementById("prof-photo-trigger");
+      const removeBtn = document.getElementById("prof-photo-remove");
+      const closeBtn = document.getElementById("er-photo-close");
+      const cancelBtn = document.getElementById("er-photo-cancel");
+      const saveBtn = document.getElementById("er-photo-save");
+      const fileInput = document.getElementById("er-photo-file-input");
+      const cameraInput = document.getElementById("er-photo-camera-input");
+      const feedback = document.getElementById("er-photo-feedback");
+      const cropWrap = document.getElementById("er-crop-wrap");
+      const cropStage = document.getElementById("er-crop-stage");
+      const cropCanvas = document.getElementById("er-crop-canvas");
+      const zoomInput = document.getElementById("er-crop-zoom");
+
+      const ALLOWED_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+      const MAX_BYTES = 5 * 1024 * 1024;
+
+      let loadedImg = null;
+      let zoom = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+      let dragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let selectedMime = "image/jpeg";
+      let isUploading = false;
+
+      const drawCropPreview = () => {
+        if (!loadedImg || !cropCanvas) return;
+        const ctx = cropCanvas.getContext("2d");
+        const size = cropCanvas.width;
+        ctx.clearRect(0, 0, size, size);
+        ctx.fillStyle = "#EAF0F6";
+        ctx.fillRect(0, 0, size, size);
+        const baseScale = Math.max(size / loadedImg.width, size / loadedImg.height);
+        const scale = baseScale * zoom;
+        const drawW = loadedImg.width * scale;
+        const drawH = loadedImg.height * scale;
+        const maxOffsetX = Math.max(0, (drawW - size) / 2);
+        const maxOffsetY = Math.max(0, (drawH - size) / 2);
+        offsetX = Math.max(-maxOffsetX, Math.min(maxOffsetX, offsetX));
+        offsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, offsetY));
+        ctx.drawImage(loadedImg, (size - drawW) / 2 + offsetX, (size - drawH) / 2 + offsetY, drawW, drawH);
+      };
+
+      const resetModal = () => {
+        loadedImg = null;
+        zoom = 1;
+        offsetX = 0;
+        offsetY = 0;
+        if (zoomInput) zoomInput.value = "1";
+        if (fileInput) fileInput.value = "";
+        if (cameraInput) cameraInput.value = "";
+        cropWrap?.classList.add("hidden");
+        if (cropWrap) cropWrap.style.display = "none";
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Save Photo";
+        feedback.classList.add("hidden");
+      };
+
+      const openModal = () => {
+        resetModal();
+        modal.classList.remove("hidden");
+      };
+
+      const closeModal = () => {
+        modal.classList.add("hidden");
+        resetModal();
+      };
+
+      const handleFileSelected = (file) => {
+        feedback.classList.add("hidden");
+        if (!file) return;
+        const extOk = /\.(jpe?g|png|webp)$/i.test(file.name || "");
+        if (!ALLOWED_TYPES.has(file.type) && !extOk) {
+          showAlert(feedback, "Image format not supported. Please choose a JPG, JPEG, PNG, or WebP image.", "danger");
+          return;
+        }
+        if (file.size > MAX_BYTES) {
+          showAlert(feedback, "Image size exceeds the allowed limit (5 MB max).", "danger");
+          return;
+        }
+        const lowerName = (file.name || "").toLowerCase();
+        selectedMime =
+          file.type === "image/png" || lowerName.endsWith(".png")
+            ? "image/png"
+            : file.type === "image/webp" || lowerName.endsWith(".webp")
+              ? "image/webp"
+              : "image/jpeg";
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          loadedImg = img;
+          zoom = 1;
+          offsetX = 0;
+          offsetY = 0;
+          if (zoomInput) zoomInput.value = "1";
+          cropWrap.classList.remove("hidden");
+          cropWrap.style.display = "flex";
+          drawCropPreview();
+          saveBtn.disabled = false;
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          showAlert(feedback, "Could not read this image file. Please try another photo.", "danger");
+        };
+        img.src = objectUrl;
+      };
+
+      triggerBtn?.addEventListener("click", openModal);
+      closeBtn?.addEventListener("click", closeModal);
+      cancelBtn?.addEventListener("click", closeModal);
+      modal?.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+      fileInput?.addEventListener("change", (e) => handleFileSelected(e.target.files?.[0]));
+      cameraInput?.addEventListener("change", (e) => handleFileSelected(e.target.files?.[0]));
+      zoomInput?.addEventListener("input", () => {
+        zoom = Number(zoomInput.value) || 1;
+        drawCropPreview();
+      });
+      cropStage?.addEventListener("pointerdown", (e) => {
+        if (!loadedImg) return;
+        dragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        cropStage.setPointerCapture?.(e.pointerId);
+      });
+      cropStage?.addEventListener("pointermove", (e) => {
+        if (!dragging || !loadedImg) return;
+        offsetX += (e.clientX - dragStartX) * 2;
+        offsetY += (e.clientY - dragStartY) * 2;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        drawCropPreview();
+      });
+      const stopDrag = (e) => {
+        dragging = false;
+        cropStage?.releasePointerCapture?.(e.pointerId);
+      };
+      cropStage?.addEventListener("pointerup", stopDrag);
+      cropStage?.addEventListener("pointercancel", stopDrag);
+
+      saveBtn?.addEventListener("click", async () => {
+        if (!loadedImg || !cropCanvas || isUploading) return;
+        isUploading = true;
+        feedback.classList.add("hidden");
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Uploading...";
+        try {
+          let blob = await new Promise((resolve) =>
+            cropCanvas.toBlob
+              ? cropCanvas.toBlob(resolve, selectedMime, selectedMime === "image/png" ? undefined : 0.92)
+              : resolve(null)
+          );
+          if (!blob) {
+            const dataUrl = cropCanvas.toDataURL(selectedMime, 0.92);
+            const arr = dataUrl.split(",");
+            const mime = arr[0].match(/:(.*?);/)?.[1] || selectedMime;
+            const bstr = atob(arr[1]);
+            const u8 = new Uint8Array(bstr.length);
+            for (let i = 0; i < bstr.length; i += 1) u8[i] = bstr.charCodeAt(i);
+            blob = new Blob([u8], { type: mime });
+          }
+          if (!blob) throw new Error("Upload failed. Please try again.");
+          const ext = selectedMime === "image/png" ? "png" : (selectedMime === "image/webp" ? "webp" : "jpg");
+          const formData = new FormData();
+          formData.append("photo", blob, `student_photo.${ext}`);
+          const res = await apiRequest("/students/me/photo/", {
+            method: "POST",
+            body: formData,
+          });
+          const newUrl = res?.data?.photo_url || null;
+          const latestAuth = getAuthState() || auth;
+          renderPhotoPreview(newUrl, latestAuth?.displayName || latestAuth?.user?.full_name);
+          if (latestAuth?.user) {
+            setAuthState({
+              ...latestAuth,
+              user: { ...latestAuth.user, photo_url: newUrl },
+            });
+          }
+          closeModal();
+          showAlert(alertEl, "Photo uploaded successfully.", "success");
+        } catch (err) {
+          showAlert(feedback, err.message || "Upload failed. Please try again.", "danger");
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Save Photo";
+        } finally {
+          isUploading = false;
+        }
+      });
+
+      removeBtn?.addEventListener("click", async () => {
+        if (isUploading) return;
+        isUploading = true;
+        hideAlert(alertEl);
+        removeBtn.disabled = true;
+        removeBtn.textContent = "Removing...";
+        try {
+          await apiRequest("/students/me/photo/", { method: "DELETE" });
+          const latestAuth = getAuthState() || auth;
+          renderPhotoPreview(null, latestAuth?.displayName || latestAuth?.user?.full_name);
+          if (latestAuth?.user) {
+            setAuthState({
+              ...latestAuth,
+              user: { ...latestAuth.user, photo_url: null },
+            });
+          }
+          showAlert(alertEl, "Profile photo removed. Default placeholder restored.", "success");
+        } catch (err) {
+          showAlert(alertEl, err.message || "Unable to remove photo. Please try again.", "danger");
+        } finally {
+          isUploading = false;
+          removeBtn.disabled = false;
+          removeBtn.textContent = "Remove Photo";
+        }
+      });
+    }
+
+    if (auth) {
+      if (auth.role === "student") initProfilePhotoUpload();
+      loadProfile();
+    }
+  </script>
+</body>
+
+</html>

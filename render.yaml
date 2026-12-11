@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: edurank-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements-prod.txt && python backend/manage.py collectstatic --noinput
+    startCommand: python -m gunicorn school_result_system.wsgi:application --chdir backend --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: DJANGO_TIME_ZONE
+        value: Asia/Kolkata
+      - key: SUPABASE_STORAGE_BUCKET
+        value: profile-photo
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: SCHOOL_NAME
+        sync: false
+      - key: SCHOOL_ADDRESS
+        sync: false

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Certificates — Student Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <style>
+    .cert-preview-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 1200;
+      overflow-y: auto;
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.15rem;
+    }
+
+    .cert-preview-overlay.hidden {
+      display: none !important;
+    }
+
+    .cert-sheet {
+      width: 100%;
+      max-width: 720px;
+      background: #fdfbf5;
+      border: 3px solid #243447;
+      padding: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      font-family: Georgia, "Times New Roman", serif;
+      color: #243447;
+    }
+
+    .cert-inner-frame {
+      border: 1.5px solid #c59b27;
+      padding: 28px 34px 30px;
+      background: #fdfbf5;
+    }
+
+    .cert-crest-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .cert-school-title {
+      text-align: center;
+      font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #243447;
+      margin: 0 0 4px;
+    }
+
+    .cert-sub-title {
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #c59b27;
+      text-transform: uppercase;
+      margin: 0 0 12px;
+    }
+
+    .cert-pill-wrap {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .cert-pill {
+      display: inline-block;
+      background: #243447;
+      color: #ffffff;
+      padding: 5px 18px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .cert-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 28px;
+      margin-bottom: 20px;
+    }
+
+    .cert-info-cell {
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 5px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #243447;
+    }
+
+    .cert-marks-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      margin-bottom: 34px;
+    }
+
+    .cert-marks-table thead th {
+      background: #243447;
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 9px 10px;
+      text-align: center;
+      border: 1px solid #243447;
+    }
+
+    .cert-marks-table tbody td {
+      padding: 8px 10px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+      font-size: 0.94rem;
+      color: #0f172a;
+    }
+
+    .cert-sig-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      padding: 0 18px;
+    }
+
+    .cert-sig-box {
+      width: 190px;
+      text-align: center;
+    }
+
+    .cert-sig-line {
+      border-top: 1px solid #243447;
+      padding-top: 5px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #243447;
+    }
+
+    .cert-preview-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .cert-btn-download {
+      background: #243447;
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1.3rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cert-btn-back {
+      background: #64748b;
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1.3rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      .cert-inner-frame {
+        padding: 18px 14px 20px;
+      }
+
+      .cert-info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cert-sig-row {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-header"></header>
+      <main class="app-content">
+        <div id="cert-alert" class="alert hidden" role="status"></div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 style="margin:0;">My Certificates</h2>
+              <p class="text-xs text-muted" style="margin:0.2rem 0 0;">View and download your official A4 result
+                certificates for published examinations.</p>
+            </div>
+          </div>
+
+          <div id="cert-loading" class="text-sm text-muted">Loading certificates...</div>
+          <div id="cert-empty" class="empty-state hidden">No certificates are available yet. Certificates become
+            available automatically once your results are published.</div>
+
+          <div id="cert-table-wrap" class="table-wrapper hidden">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Examination</th>
+                  <th>Academic Year</th>
+                  <th>Student Name</th>
+                  <th>Register No.</th>
+                  <th>Class &amp; Division</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="cert-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Certificate Preview Overlay -->
+  <div id="cert-preview-overlay" class="cert-preview-overlay hidden" role="dialog" aria-modal="true"
+    aria-label="Certificate Preview">
+    <div class="cert-sheet">
+      <div class="cert-inner-frame" id="cert-preview-body"></div>
+    </div>
+    <div class="cert-preview-actions">
+      <button type="button" id="preview-download-btn" class="cert-btn-download">Download Certificate</button>
+      <button type="button" id="preview-back-btn" class="cert-btn-back">Go Back to Portal</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAppShell } from "../js/components/navigation.js?v=20261207k";
+    import { apiRequest, downloadApiFile } from "../js/api.js";
+    import { requireAuth } from "../js/auth.js";
+    import { escapeHtml, showAlert } from "../js/ui.js";
+
+    const auth = requireAuth("student");
+    if (auth) {
+      initAppShell({ role: "student", activeKey: "certificates", pageTitle: "My Certificates" });
+    }
+
+    const alertEl = document.getElementById("cert-alert");
+    const tbody = document.getElementById("cert-tbody");
+    const overlay = document.getElementById("cert-preview-overlay");
+    const previewBody = document.getElementById("cert-preview-body");
+    const previewDownloadBtn = document.getElementById("preview-download-btn");
+    const previewBackBtn = document.getElementById("preview-back-btn");
+
+    let activePreviewCert = null;
+
+    function fmtNum(val) {
+      if (val === null || val === undefined) return "—";
+      const n = Number(val);
+      return Number.isFinite(n) ? (Number.isInteger(n) ? String(n) : n.toFixed(2)) : String(val);
+    }
+
+    function renderCertificatePreview(d) {
+      const subjectRows = (d.subjects || [])
+        .map((s) => {
+          const marks = s.status === "absent" ? "Absent" : fmtNum(s.display_marks);
+          const status = s.status === "absent" ? "Absent" : s.passed === true ? "Pass" : s.passed === false ? "Fail" : "—";
+          return `
+            <tr>
+              <td>${escapeHtml(s.subject_name)}</td>
+              <td>${escapeHtml(fmtNum(s.max_marks))}</td>
+              <td><strong>${escapeHtml(marks)}</strong></td>
+              <td>${escapeHtml(status)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const issued = d.issued_at ? new Date(d.issued_at).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "";
+
+      previewBody.innerHTML = `
+        <div class="cert-crest-wrap">
+          <img src="../assets/logo.png" alt="School Logo" style="width:56px;height:56px;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+          <div style="display:none;width:54px;height:54px;border-radius:50%;background:#243447;border:2px solid #c59b27;color:#c59b27;font-weight:700;font-size:1.1rem;align-items:center;justify-content:center;">VB</div>
+        </div>
+        <h2 class="cert-school-title">${escapeHtml(d.school_name || "VIVEKODAYAM BHSS, THRISSUR")}</h2>
+        <div class="cert-sub-title">Academic Achievement Certificate</div>
+        <div class="cert-pill-wrap">
+          <span class="cert-pill">${escapeHtml(d.examination_name)} &bull; ${escapeHtml(d.result_status)}</span>
+        </div>
+
+        <div class="cert-info-grid">
+          <div class="cert-info-cell">Name: ${escapeHtml(d.student_name)}</div>
+          <div class="cert-info-cell">Reg No: ${escapeHtml(d.register_number)}</div>
+          <div class="cert-info-cell">Class: ${escapeHtml(d.school_class_name)} - ${escapeHtml(d.division_name)}</div>
+          <div class="cert-info-cell">Total: ${escapeHtml(fmtNum(d.total_marks_obtained))} / ${escapeHtml(fmtNum(d.total_max_marks))}</div>
+          <div class="cert-info-cell">Percentage: ${escapeHtml(Number(d.percentage || 0).toFixed(2))}%</div>
+          <div class="cert-info-cell">Grade: ${escapeHtml(d.grade)}</div>
+        </div>
+
+        <table class="cert-marks-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Max Marks</th>
+              <th>Marks Obtained</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${subjectRows}</tbody>
+        </table>
+
+        <div class="cert-sig-row">
+          <div class="cert-sig-box"><div class="cert-sig-line">Controller of Exams</div></div>
+          <div class="cert-sig-box"><div class="cert-sig-line">Principal</div></div>
+        </div>
+      `;
+    }
+
+    async function loadCertificates() {
+      const loading = document.getElementById("cert-loading");
+      const empty = document.getElementById("cert-empty");
+      const wrap = document.getElementById("cert-table-wrap");
+      try {
+        const res = await apiRequest("/certificates/");
+        const certs = res.data || [];
+        loading.classList.add("hidden");
+        if (!certs.length) {
+          empty.classList.remove("hidden");
+          return;
+        }
+        wrap.classList.remove("hidden");
+        tbody.innerHTML = certs
+          .map(
+            (c) => `
+            <tr>
+              <td><strong>${escapeHtml(c.examination_name)}</strong></td>
+              <td>${escapeHtml(c.academic_year_name)}</td>
+              <td>${escapeHtml(c.student_name)}</td>
+              <td><code>${escapeHtml(c.register_number)}</code></td>
+              <td>${escapeHtml(c.school_class_name)} - ${escapeHtml(c.division_name)}</td>
+              <td><span class="badge badge-success">Available</span></td>
+              <td style="text-align:right;white-space:nowrap;">
+                <button type="button" class="btn btn-secondary btn-sm" data-view-id="${c.id}" data-cert-no="${escapeHtml(c.certificate_number)}">
+                  View Certificate
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" data-download-id="${c.id}" data-cert-no="${escapeHtml(c.certificate_number)}">
+                  Download Certificate
+                </button>
+              </td>
+            </tr>
+          `
+          )
+          .join("");
+      } catch (err) {
+        loading.classList.add("hidden");
+        showAlert(alertEl, err.message, "error");
+      }
+    }
+
+    tbody.addEventListener("click", async (e) => {
+      const viewBtn = e.target.closest("button[data-view-id]");
+      if (viewBtn) {
+        try {
+          const res = await apiRequest(`/certificates/${encodeURIComponent(viewBtn.dataset.viewId)}/preview/`);
+          activePreviewCert = { id: viewBtn.dataset.viewId, certNo: viewBtn.dataset.certNo };
+          renderCertificatePreview(res.data);
+          overlay.classList.remove("hidden");
+        } catch (err) {
+          showAlert(alertEl, err.message, "error");
+        }
+        return;
+      }
+
+      const dlBtn = e.target.closest("button[data-download-id]");
+      if (dlBtn) {
+        try {
+          await downloadApiFile(
+            `/certificates/${encodeURIComponent(dlBtn.dataset.downloadId)}/download/`,
+            {},
+            `${dlBtn.dataset.certNo}.pdf`
+          );
+        } catch (err) {
+          showAlert(alertEl, err.message, "error");
+        }
+      }
+    });
+
+    previewDownloadBtn.addEventListener("click", async () => {
+      if (!activePreviewCert) return;
+      try {
+        await downloadApiFile(
+          `/certificates/${encodeURIComponent(activePreviewCert.id)}/download/`,
+          {},
+          `${activePreviewCert.certNo}.pdf`
+        );
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      }
+    });
+
+    previewBackBtn.addEventListener("click", () => {
+      overlay.classList.add("hidden");
+      activePreviewCert = null;
+    });
+
+    if (auth) loadCertificates();
+  </script>
+</body>
+
+</html>

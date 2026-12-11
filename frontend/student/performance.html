@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Performance — School Result Management System</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-header"></header>
+      <main class="app-content">
+        <div id="perf-alert" class="alert hidden" role="status"></div>
+
+        <section class="card" style="margin-bottom:1.25rem;">
+          <div class="card-header">
+            <div>
+              <h2 style="margin:0;">My Academic Performance</h2>
+              <p class="text-xs text-muted" style="margin:0.2rem 0 0;">
+                Percentages are used across all subjects for fair comparison. Class statistics are strictly aggregate.
+              </p>
+            </div>
+            <select id="perf-exam-select" class="form-control" style="max-width:300px;">
+              <option value="">Loading examinations...</option>
+            </select>
+          </div>
+        </section>
+
+        <div id="perf-empty" class="empty-state hidden">
+          Performance graphs will appear once at least one examination result is published.
+        </div>
+
+        <div id="perf-charts-wrap" class="hidden">
+          <div class="grid-2" style="align-items:start;margin-bottom:1.25rem;">
+            <section class="card">
+              <h3 style="margin-bottom:0.75rem;">Subject-wise Comparison (%)</h3>
+              <canvas id="subject-chart" height="220"></canvas>
+            </section>
+
+            <section class="card">
+              <h3 style="margin-bottom:0.75rem;">Personal Progress Across Examinations (%)</h3>
+              <canvas id="progress-chart" height="220"></canvas>
+            </section>
+          </div>
+
+          <section class="card">
+            <h3 style="margin-bottom:0.75rem;">Subject Insights</h3>
+            <div class="table-wrapper">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th>Your Marks (%)</th>
+                    <th>Class Average (%)</th>
+                    <th>Highest Mark in Your Division (%)</th>
+                    <th>Feedback</th>
+                  </tr>
+                </thead>
+                <tbody id="insights-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAppShell } from "../js/components/navigation.js?v=20261207k";
+    import { apiRequest } from "../js/api.js";
+    import { requireAuth } from "../js/auth.js";
+    import { escapeHtml, showAlert } from "../js/ui.js";
+
+    const auth = requireAuth("student");
+    if (auth) {
+      initAppShell({ role: "student", activeKey: "my-performance", pageTitle: "My Performance" });
+    }
+
+    const examSelect = document.getElementById("perf-exam-select");
+    let subjectChart = null;
+    let progressChart = null;
+
+    async function loadPerformance(examId = "") {
+      const q = examId ? `?examination=${encodeURIComponent(examId)}` : "";
+      const res = await apiRequest(`/results/my-performance/${q}`);
+      const d = res.data;
+
+      const exams = d.available_examinations || [];
+      if (!exams.length) {
+        examSelect.innerHTML = '<option value="">No published exams</option>';
+        document.getElementById("perf-empty").classList.remove("hidden");
+        document.getElementById("perf-charts-wrap").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("perf-empty").classList.add("hidden");
+      document.getElementById("perf-charts-wrap").classList.remove("hidden");
+
+      examSelect.innerHTML = exams
+        .map((e) => `<option value="${e.examination_id}">${escapeHtml(e.examination_name)} (${escapeHtml(e.academic_year)})</option>`)
+        .join("");
+      if (d.selected_examination) {
+        examSelect.value = String(d.selected_examination.examination_id);
+      }
+
+      const comparisons = d.subject_comparisons || [];
+      document.getElementById("insights-tbody").innerHTML = comparisons
+        .map(
+          (c) => `
+          <tr>
+            <td><strong>${escapeHtml(c.subject_name)}</strong></td>
+            <td>${c.your_marks_percentage !== null ? `${c.your_marks_percentage.toFixed(2)}%` : "Absent / N/A"}</td>
+            <td>${c.class_average_percentage !== null ? `${c.class_average_percentage.toFixed(2)}%` : "—"}</td>
+            <td>${c.division_highest_percentage !== null ? `${c.division_highest_percentage.toFixed(2)}%` : "—"}</td>
+            <td class="text-sm text-secondary">${escapeHtml(c.feedback)}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      if (window.Chart) {
+        if (subjectChart) subjectChart.destroy();
+        subjectChart = new window.Chart(document.getElementById("subject-chart"), {
+          type: "bar",
+          data: {
+            labels: comparisons.map((c) => c.subject_code),
+            datasets: [
+              {
+                label: "Your marks",
+                data: comparisons.map((c) => c.your_marks_percentage ?? 0),
+                backgroundColor: "#1e40af",
+              },
+              {
+                label: "Class average",
+                data: comparisons.map((c) => c.class_average_percentage ?? 0),
+                backgroundColor: "#64748b",
+              },
+              {
+                label: "Highest mark in your division",
+                data: comparisons.map((c) => c.division_highest_percentage ?? 0),
+                backgroundColor: "#15803d",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 100 } },
+          },
+        });
+
+        const progress = d.personal_progress || [];
+        if (progressChart) progressChart.destroy();
+        progressChart = new window.Chart(document.getElementById("progress-chart"), {
+          type: "line",
+          data: {
+            labels: progress.map((p) => p.examination_name),
+            datasets: [
+              {
+                label: "Your overall percentage (%)",
+                data: progress.map((p) => p.percentage),
+                borderColor: "#1e40af",
+                backgroundColor: "rgba(30, 64, 175, 0.1)",
+                tension: 0.25,
+                fill: true,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 100 } },
+          },
+        });
+      }
+    }
+
+    examSelect.addEventListener("change", () => loadPerformance(examSelect.value));
+    if (auth) {
+      loadPerformance().catch((err) => showAlert(document.getElementById("perf-alert"), err.message, "error"));
+    }
+  </script>
+</body>
+
+</html>

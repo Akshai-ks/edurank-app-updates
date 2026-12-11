@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mark Entry — Teacher Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
+  <style>
+    .me-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .me-pub-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.85rem 1.1rem;
+      background: #ffffff;
+      border: 1px solid var(--t-border);
+      border-radius: 12px;
+      margin-bottom: 1.15rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .me-pub-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .me-pub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .me-pub-draft { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .me-pub-published { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .me-pub-updated { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+
+    .btn-publish {
+      background: var(--t-gold);
+      color: var(--t-navy-950);
+      border: 1px solid #b48a1e;
+      font-weight: 700;
+      padding: 0.55rem 1.15rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .btn-publish:hover:not(:disabled) {
+      filter: brightness(0.95);
+    }
+
+    .btn-publish:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .me-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--t-navy-800);
+      text-decoration: none;
+      margin-bottom: 0.45rem;
+    }
+
+    .me-back:hover { text-decoration: underline; }
+
+    .me-segmented {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+      margin-bottom: 1.25rem;
+    }
+
+    .me-seg-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.55rem 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .me-seg-btn.active {
+      background: #ffffff;
+      color: var(--t-navy-900);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+
+    .me-card {
+      background: var(--t-surface);
+      border: 1px solid var(--t-border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .me-excel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .me-step-box {
+      border: 1px solid var(--t-border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .me-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--t-navy-900);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-right: 0.45rem;
+    }
+
+    .me-step-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--t-navy-900);
+      margin: 0 0 0.35rem;
+      display: flex;
+      align-items: center;
+    }
+
+    .me-step-desc {
+      font-size: 0.84rem;
+      color: var(--t-muted);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .me-dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .me-dropzone:hover,
+    .me-dropzone.is-dragover {
+      border-color: var(--t-navy-800);
+      background: #f1f5f9;
+    }
+
+    .me-summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .me-pill {
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .me-pill-valid { background: #dcfce7; color: #166534; }
+    .me-pill-invalid { background: #fee2e2; color: #991b1b; }
+    .me-pill-warn { background: #fef3c7; color: #92400e; }
+    .me-pill-info { background: #e0f2fe; color: #075985; }
+
+    .me-manual-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      align-items: end;
+      padding: 1rem;
+      background: #f8fafc;
+      border: 1px solid var(--t-border);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+    }
+
+    .me-sheet-wrap {
+      overflow: auto;
+      max-height: 60vh;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .me-sheet {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 600px;
+    }
+
+    .me-sheet th,
+    .me-sheet td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    .me-sheet thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #f8fafc;
+      color: var(--t-navy-900);
+      font-size: 0.84rem;
+      font-weight: 700;
+      border-bottom: 2px solid #cbd5e1;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .me-sheet thead th.col-reg,
+    .me-sheet thead th.col-name { text-align: left; }
+
+    .me-sheet th.col-reg,
+    .me-sheet td.col-reg {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #ffffff;
+      min-width: 110px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--t-navy-900);
+    }
+
+    .me-sheet th.col-name,
+    .me-sheet td.col-name {
+      position: sticky;
+      left: 110px;
+      z-index: 2;
+      background: #ffffff;
+      min-width: 170px;
+      border-right: 2px solid #cbd5e1;
+      font-weight: 500;
+    }
+
+    .me-sheet thead th.col-reg,
+    .me-sheet thead th.col-name {
+      z-index: 4;
+      background: #f8fafc;
+    }
+
+    .me-input {
+      width: 86px;
+      padding: 0.42rem 0.5rem;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .me-input:focus {
+      outline: none;
+      border-color: var(--t-navy-800);
+      box-shadow: 0 0 0 3px rgba(22, 49, 90, 0.14);
+    }
+
+    .me-input.is-changed { border-color: #2563eb; background: #eff6ff; }
+    .me-input.is-absent { border-color: #d97706; background: #fffbeb; color: #b45309; }
+    .me-input.is-invalid { border-color: #dc2626 !important; background: #fef2f2 !important; color: #b91c1c; }
+
+    .me-empty {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--t-muted);
+    }
+
+    @media (max-width: 640px) {
+      .me-card { padding: 0.9rem; }
+      .me-sheet th.col-reg,
+      .me-sheet td.col-reg { min-width: 90px; }
+      .me-sheet th.col-name,
+      .me-sheet td.col-name { left: 90px; min-width: 135px; }
+      .me-input { width: 74px; }
+    }
+  </style>
+</head>
+<body class="t-body">
+  <header id="t-topbar"></header>
+
+  <main class="t-container">
+    <div id="page-alert" class="alert hidden" role="status"></div>
+
+    <div class="me-head">
+      <div>
+        <a id="back-link" href="./class-home.html" class="me-back">← Back to Class Home</a>
+        <h1 class="t-heading" style="margin:0;">Mark Entry</h1>
+        <p id="class-subtitle" class="t-subheading" style="margin:0.25rem 0 0;">Loading class and students…</p>
+      </div>
+    </div>
+
+    <!-- Publication Status & Action Bar -->
+    <div id="pub-bar" class="me-pub-bar" style="display:none;">
+      <div class="me-pub-meta">
+        <span id="pub-status-badge" class="me-pub-badge me-pub-draft">Draft</span>
+        <span id="pub-context-text" style="font-size:0.86rem; color:#334155; font-weight:500;"></span>
+      </div>
+      <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="publish-result-btn" class="btn-publish" disabled>
+          Publish Result
+        </button>
+        <button type="button" id="delete-all-marks-btn" class="btn btn-danger btn-sm">
+          Delete All Marks
+        </button>
+      </div>
+    </div>
+
+    <!-- Segmented Control -->
+    <div class="me-segmented" role="tablist" aria-label="Mark Entry Mode">
+      <button type="button" class="me-seg-btn active" data-tab="excel" role="tab" aria-selected="true">Excel Upload</button>
+      <button type="button" class="me-seg-btn" data-tab="manual" role="tab" aria-selected="false">Manual Entry</button>
+    </div>
+
+    <!-- TAB 1: Excel Upload (Main Method) -->
+    <section id="tab-excel" class="me-card">
+      <div class="me-excel-grid">
+        <div class="me-step-box">
+          <div>
+            <h2 class="me-step-title"><span class="me-step-num">1</span>Download Excel Template</h2>
+            <p class="me-step-desc">
+              Pre-filled with this class &amp; division's student register numbers and names. Add or edit any subject columns like <code>Physics (Out of 50)</code> or <code>Mathematics (Out of 200)</code>.
+            </p>
+          </div>
+          <button type="button" id="download-template-btn" class="btn btn-outline">Download Excel Template</button>
+        </div>
+
+        <div class="me-step-box">
+          <div>
+            <h2 class="me-step-title"><span class="me-step-num">2</span>Upload Excel File</h2>
+            <p class="me-step-desc">
+              Upload any <code>.xlsx</code> sheet with <strong>Register Number</strong>, <strong>Student Name</strong>, and subject columns (<code>Subject (Out of Max)</code>). Supports <strong>AB / ABSENT</strong>.
+            </p>
+          </div>
+          <label id="excel-dropzone" for="excel-file-input" class="me-dropzone">
+            <strong style="color:var(--t-navy-900); font-size:0.88rem;">Click to choose .xlsx file</strong>
+            <div id="selected-file-name" style="font-size:0.78rem; color:var(--t-muted); margin-top:4px;">or drag and drop here</div>
+          </label>
+          <input type="file" id="excel-file-input" accept=".xlsx" style="display:none;" />
+        </div>
+      </div>
+
+      <div id="excel-preview-area" style="display:none;">
+        <div class="me-summary-row" id="preview-summary"></div>
+
+        <div id="invalid-rows-section" style="display:none; margin-bottom:1.25rem;">
+          <h3 style="font-size:0.95rem; color:#991b1b; margin:0 0 0.5rem;">Upload Errors (Fix in Excel and re-upload)</h3>
+          <div class="me-sheet-wrap" style="max-height:260px;">
+            <table class="me-sheet" style="min-width:520px;">
+              <thead>
+                <tr>
+                  <th style="text-align:left;">Row</th>
+                  <th style="text-align:left;">Register No.</th>
+                  <th style="text-align:left;">Student Name</th>
+                  <th style="text-align:left;">Errors</th>
+                </tr>
+              </thead>
+              <tbody id="invalid-rows-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="valid-rows-section" style="display:none;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:0.75rem;">
+            <h3 style="font-size:0.95rem; color:var(--t-navy-900); margin:0;">
+              <span class="me-step-num">3</span>Preview Uploaded Marks
+            </h3>
+            <button type="button" id="confirm-excel-btn" class="btn btn-primary">
+              4. Confirm and Save
+            </button>
+          </div>
+          <div class="me-sheet-wrap" style="max-height:360px;">
+            <table class="me-sheet">
+              <thead id="valid-preview-thead"></thead>
+              <tbody id="valid-preview-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Manual Entry -->
+    <section id="tab-manual" class="me-card" style="display: none;">
+      <h2 style="margin:0 0 0.35rem; font-size:1.05rem; color:var(--t-navy-900);">Enter Mark Directly</h2>
+      <p style="margin:0 0 0.85rem; font-size:0.85rem; color:var(--t-muted);">
+        Select a student, enter any subject name and maximum marks, and save the obtained marks (or <strong>AB</strong> for absent).
+      </p>
+
+      <form id="manual-direct-form" class="me-manual-form">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="m-student">Student (Register No.) *</label>
+          <select class="form-control" id="m-student" required>
+            <option value="">Select student…</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="m-subject">Subject Name *</label>
+          <input class="form-control" id="m-subject" type="text" list="m-subject-list" placeholder="e.g. Physics" required />
+          <datalist id="m-subject-list"></datalist>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="m-max">Maximum Marks *</label>
+          <input class="form-control" id="m-max" type="number" min="1" step="0.5" placeholder="e.g. 50 or 100" required />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="m-value">Marks Obtained / AB *</label>
+          <input class="form-control" id="m-value" type="text" placeholder="e.g. 45 or AB" required />
+        </div>
+        <div>
+          <button type="submit" id="m-save-btn" class="btn btn-navy" style="width:100%;">Save Mark</button>
+        </div>
+      </form>
+
+      <!-- Multi-subject Register Grid (when subjects exist) -->
+      <div id="register-section" style="display:none; margin-bottom:1.5rem;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:0.75rem;">
+          <h2 style="margin:0; font-size:1.05rem; color:var(--t-navy-900);">Class Marks Register</h2>
+          <div style="display:flex; align-items:center; gap:0.65rem;">
+            <span id="dirty-count-badge" class="me-pill me-pill-info" style="display:none;">0 unsaved</span>
+            <button type="button" id="save-marks-btn" class="btn btn-primary">Save Register Changes</button>
+          </div>
+        </div>
+        <div class="me-sheet-wrap">
+          <table class="me-sheet">
+            <thead id="register-thead"></thead>
+            <tbody id="register-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Saved Marks (Edit & Delete) -->
+      <div id="saved-marks-section" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:0.75rem;">
+          <h2 style="margin:0; font-size:1.05rem; color:var(--t-navy-900);">Saved Marks (Edit / Delete)</h2>
+          <select id="saved-subj-filter" class="form-control" style="max-width:240px;">
+            <option value="">All Subjects</option>
+          </select>
+        </div>
+        <div id="saved-marks-empty" class="me-empty" style="display:none;">
+          No marks saved yet. Upload an Excel sheet or enter marks above.
+        </div>
+        <div id="saved-marks-wrap" class="me-sheet-wrap" style="max-height:360px;">
+          <table class="me-sheet" style="min-width:620px;">
+            <thead>
+              <tr>
+                <th style="text-align:left;">Register Number</th>
+                <th style="text-align:left;">Student Name</th>
+                <th style="text-align:left;">Subject</th>
+                <th>Maximum Marks</th>
+                <th>Marks Obtained</th>
+                <th style="text-align:right; width:160px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="saved-marks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Edit Mark Modal -->
+    <div id="mark-edit-modal" class="t-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mark-edit-title">
+      <div class="t-modal">
+        <div class="t-modal-head">
+          <h3 id="mark-edit-title">Edit Saved Mark</h3>
+          <button type="button" class="t-modal-close" data-close-mark-edit aria-label="Close">&times;</button>
+        </div>
+        <div id="mark-edit-alert" class="alert hidden" role="status"></div>
+        <p id="mark-edit-info" style="margin:0 0 0.9rem; font-size:0.9rem; color:#334155;"></p>
+        <form id="mark-edit-form">
+          <input type="hidden" id="edit-mark-id" />
+          <input type="hidden" id="edit-mark-max" />
+          <div class="form-group">
+            <label class="form-label" for="edit-mark-value">Marks Obtained (or AB for Absent) *</label>
+            <input class="form-control" id="edit-mark-value" type="text" required />
+          </div>
+          <div class="t-modal-actions">
+            <button type="button" class="btn btn-secondary" data-close-mark-edit>Cancel</button>
+            <button type="submit" id="save-mark-edit-btn" class="btn btn-navy">Update Mark</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Mark Modal -->
+    <div id="mark-delete-modal" class="t-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mark-del-title">
+      <div class="t-modal">
+        <div class="t-modal-head">
+          <h3 id="mark-del-title" style="color:#b91c1c;">Delete Saved Mark</h3>
+          <button type="button" class="t-modal-close" data-close-mark-del aria-label="Close">&times;</button>
+        </div>
+        <div id="mark-del-alert" class="alert hidden" role="status"></div>
+        <p id="mark-del-summary" style="margin:0 0 0.75rem; line-height:1.5;"></p>
+        <div class="t-impact-box">
+          Only this mark record will be deleted. The student and other subjects' marks will not be affected.
+        </div>
+        <div class="t-modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-mark-del>Cancel</button>
+          <button type="button" id="confirm-del-mark-btn" class="btn btn-danger">Delete Mark</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Publish Result Confirmation Modal -->
+    <div id="pub-confirm-modal" class="t-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pub-modal-title">
+      <div class="t-modal">
+        <div class="t-modal-head">
+          <h3 id="pub-modal-title">Publish Result</h3>
+          <button type="button" class="t-modal-close" data-close-pub-modal aria-label="Close">&times;</button>
+        </div>
+        <div id="pub-modal-alert" class="alert hidden" role="status"></div>
+        <p style="margin:0 0 0.75rem; font-weight:600; color:var(--t-navy-900);">
+          Are you sure you want to publish this result?
+        </p>
+        <p id="pub-modal-details" style="margin:0 0 0.75rem; font-size:0.9rem; color:#334155;"></p>
+        <div class="t-modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-pub-modal>Cancel</button>
+          <button type="button" id="confirm-publish-btn" class="btn-publish">Publish Result</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete All Marks Confirmation Modal -->
+    <div id="del-all-marks-modal" class="t-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="del-all-marks-title">
+      <div class="t-modal">
+        <div class="t-modal-head">
+          <h3 id="del-all-marks-title" style="color:#b91c1c;">Delete All Marks</h3>
+          <button type="button" class="t-modal-close" data-close-del-all-marks aria-label="Close">&times;</button>
+        </div>
+        <div id="del-all-marks-alert" class="alert hidden" role="status"></div>
+        <p id="del-all-marks-scope" style="margin:0 0 0.65rem; font-weight:700; color:var(--t-navy-900);"></p>
+        <div id="del-all-marks-impact" class="t-impact-box">Checking affected marks…</div>
+        <p style="margin:0.75rem 0; font-size:0.88rem; color:#991b1b; font-weight:600;">
+          WARNING: This permanently deletes all mark records in this class and division (and removes dependent certificates / unpublishes affected results). Student accounts and academic records will be preserved.
+        </p>
+        <div class="t-modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-del-all-marks>Cancel</button>
+          <button type="button" id="confirm-del-all-marks-btn" class="btn btn-danger">Permanently Delete All Marks</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { apiRequest, downloadApiFile } from '../js/api.js';
+    import { escapeHtml, showAlert, hideAlert, confirmAction } from '../js/ui.js';
+    import { requireTeacherAuth, getSelectedClass, renderTeacherTopbar } from '../js/teacher.js';
+
+    if (!requireTeacherAuth()) throw new Error('Unauthorized');
+
+    const { classId, divisionId } = getSelectedClass();
+    if (!classId || !divisionId) {
+      window.location.href = './select-class.html';
+      throw new Error('Class context missing');
+    }
+
+    renderTeacherTopbar({ classContext: { classId, divisionId } });
+    document.getElementById('back-link').href =
+      `./class-home.html?class_id=${encodeURIComponent(classId)}&division_id=${encodeURIComponent(divisionId)}`;
+
+    const alertBox = document.getElementById('page-alert');
+    const classSubtitle = document.getElementById('class-subtitle');
+    const pubBar = document.getElementById('pub-bar');
+    const pubStatusBadge = document.getElementById('pub-status-badge');
+    const pubContextText = document.getElementById('pub-context-text');
+    const publishResultBtn = document.getElementById('publish-result-btn');
+    const pubConfirmModal = document.getElementById('pub-confirm-modal');
+    const pubModalAlert = document.getElementById('pub-modal-alert');
+    const pubModalTitle = document.getElementById('pub-modal-title');
+    const pubModalDetails = document.getElementById('pub-modal-details');
+    const confirmPublishBtn = document.getElementById('confirm-publish-btn');
+    const dirtyBadge = document.getElementById('dirty-count-badge');
+    const registerSection = document.getElementById('register-section');
+    const saveMarksBtn = document.getElementById('save-marks-btn');
+    const registerThead = document.getElementById('register-thead');
+    const registerTbody = document.getElementById('register-tbody');
+
+    const manualDirectForm = document.getElementById('manual-direct-form');
+    const mStudentSelect = document.getElementById('m-student');
+    const mSubjectInput = document.getElementById('m-subject');
+    const mSubjectList = document.getElementById('m-subject-list');
+    const mMaxInput = document.getElementById('m-max');
+    const mValueInput = document.getElementById('m-value');
+    const mSaveBtn = document.getElementById('m-save-btn');
+
+    const savedMarksSection = document.getElementById('saved-marks-section');
+    const savedSubjFilter = document.getElementById('saved-subj-filter');
+    const savedMarksEmpty = document.getElementById('saved-marks-empty');
+    const savedMarksWrap = document.getElementById('saved-marks-wrap');
+    const savedMarksTbody = document.getElementById('saved-marks-tbody');
+
+    const markEditModal = document.getElementById('mark-edit-modal');
+    const markEditAlert = document.getElementById('mark-edit-alert');
+    const markEditInfo = document.getElementById('mark-edit-info');
+    const markEditForm = document.getElementById('mark-edit-form');
+    const saveMarkEditBtn = document.getElementById('save-mark-edit-btn');
+
+    const markDelModal = document.getElementById('mark-delete-modal');
+    const markDelAlert = document.getElementById('mark-del-alert');
+    const markDelSummary = document.getElementById('mark-del-summary');
+    const confirmDelMarkBtn = document.getElementById('confirm-del-mark-btn');
+    let deletingMarkId = null;
+
+    const downloadTemplateBtn = document.getElementById('download-template-btn');
+    const excelDropzone = document.getElementById('excel-dropzone');
+    const excelFileInput = document.getElementById('excel-file-input');
+    const selectedFileName = document.getElementById('selected-file-name');
+    const excelPreviewArea = document.getElementById('excel-preview-area');
+    const previewSummary = document.getElementById('preview-summary');
+    const invalidRowsSection = document.getElementById('invalid-rows-section');
+    const invalidRowsTbody = document.getElementById('invalid-rows-tbody');
+    const validRowsSection = document.getElementById('valid-rows-section');
+    const validPreviewThead = document.getElementById('valid-preview-thead');
+    const validPreviewTbody = document.getElementById('valid-preview-tbody');
+    const confirmExcelBtn = document.getElementById('confirm-excel-btn');
+
+    let registerData = null;
+    let pendingExcelFile = null;
+    let pendingPreview = null;
+
+    function switchTab(target) {
+      document.querySelectorAll('.me-seg-btn').forEach((b) => {
+        const active = b.dataset.tab === target;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.getElementById('tab-excel').style.display = target === 'excel' ? '' : 'none';
+      document.getElementById('tab-manual').style.display = target === 'manual' ? '' : 'none';
+    }
+
+    document.querySelectorAll('.me-seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function formatMaxLabel(maxStr) {
+      const n = Number(maxStr);
+      return Number.isInteger(n) ? String(n) : String(maxStr);
+    }
+
+    function updateDirtyCounter() {
+      const changed = registerTbody.querySelectorAll('.me-input.is-changed').length;
+      dirtyBadge.textContent = `${changed} unsaved`;
+      dirtyBadge.style.display = changed > 0 ? 'inline-block' : 'none';
+    }
+
+    function validateCellInput(input) {
+      const raw = input.value.trim();
+      const maxMarks = Number(input.dataset.maxMarks);
+      const original = (input.dataset.original || '').trim();
+      input.classList.remove('is-invalid', 'is-absent', 'is-changed');
+      if (raw !== original) input.classList.add('is-changed');
+
+      if (raw === '') {
+        updateDirtyCounter();
+        return { valid: true };
+      }
+      if (raw.toUpperCase() === 'AB' || raw.toUpperCase() === 'ABSENT') {
+        input.classList.add('is-absent');
+        updateDirtyCounter();
+        return { valid: true };
+      }
+      const num = Number(raw);
+      if (!Number.isFinite(num) || num < 0 || num > maxMarks) {
+        input.classList.add('is-invalid');
+        updateDirtyCounter();
+        return { valid: false, error: `Enter 0–${formatMaxLabel(maxMarks)}, AB, or leave blank.` };
+      }
+      updateDirtyCounter();
+      return { valid: true };
+    }
+
+    function handleSheetKeyNav(e) {
+      const input = e.target;
+      if (!input.classList.contains('me-input')) return;
+      let nextRow = Number(input.dataset.rowIdx);
+      let nextCol = Number(input.dataset.colIdx);
+      if (e.key === 'ArrowDown' || e.key === 'Enter') {
+        e.preventDefault();
+        nextRow += 1;
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        nextRow -= 1;
+      } else if (e.key === 'ArrowRight' && input.selectionStart === input.value.length) {
+        nextCol += 1;
+      } else if (e.key === 'ArrowLeft' && input.selectionStart === 0) {
+        nextCol -= 1;
+      } else {
+        return;
+      }
+      const target = registerTbody.querySelector(`.me-input[data-row-idx="${nextRow}"][data-col-idx="${nextCol}"]`);
+      if (target) {
+        e.preventDefault();
+        target.focus();
+        target.select();
+      }
+    }
+
+    function updatePublicationBar(data) {
+      if (!data?.examination) {
+        pubBar.style.display = 'none';
+        return;
+      }
+      pubBar.style.display = 'flex';
+      const exam = data.examination;
+      const pubStatus = exam.publication_status || 'draft';
+      const needsRepub = Boolean(exam.needs_republication);
+      const classLabel = `${data.school_class.name} — Division ${data.division.name}`;
+
+      pubStatusBadge.className = 'me-pub-badge';
+      if (pubStatus === 'published' && needsRepub) {
+        pubStatusBadge.classList.add('me-pub-updated');
+        pubStatusBadge.textContent = 'Updated — Republish Required';
+        publishResultBtn.textContent = 'Republish Result';
+      } else if (pubStatus === 'published') {
+        pubStatusBadge.classList.add('me-pub-published');
+        pubStatusBadge.textContent = 'Published';
+        publishResultBtn.textContent = 'Republish Result';
+      } else {
+        pubStatusBadge.classList.add('me-pub-draft');
+        pubStatusBadge.textContent = pubStatus === 'unpublished' ? 'Unpublished' : 'Draft';
+        publishResultBtn.textContent = 'Publish Result';
+      }
+
+      pubContextText.textContent = `${exam.name} · ${classLabel}`;
+      publishResultBtn.disabled = !data.subjects.length || !data.rows.length;
+    }
+
+    function renderRegister(data) {
+      registerData = data;
+      const classLabel = `${data.school_class.name} — Division ${data.division.name}`;
+      classSubtitle.textContent = `${classLabel} · Academic Year ${data.academic_year}`;
+      updatePublicationBar(data);
+
+      // Populate student dropdown & subject datalist for direct manual entry
+      const prevStu = mStudentSelect.value;
+      mStudentSelect.innerHTML =
+        '<option value="">Select student…</option>' +
+        data.rows
+          .map((r) => `<option value="${r.student}">${escapeHtml(r.register_number)} — ${escapeHtml(r.student_name)}</option>`)
+          .join('');
+      if (prevStu) mStudentSelect.value = prevStu;
+
+      mSubjectList.innerHTML = data.subjects
+        .map((s) => `<option value="${escapeHtml(s.subject_name)}"></option>`)
+        .join('');
+
+      if (!data.subjects.length || !data.rows.length) {
+        registerSection.style.display = 'none';
+        savedMarksSection.style.display = 'none';
+        return;
+      }
+
+      registerSection.style.display = '';
+      const subjectHeaders = data.subjects
+        .map(
+          (s) =>
+            `<th>${escapeHtml(s.subject_name)}<br><small style="font-weight:500;color:#64748b;">(Out of ${escapeHtml(formatMaxLabel(s.max_marks))})</small></th>`
+        )
+        .join('');
+      registerThead.innerHTML = `<tr><th class="col-reg">Register No.</th><th class="col-name">Student Name</th>${subjectHeaders}</tr>`;
+
+      registerTbody.innerHTML = data.rows
+        .map((row, rIdx) => {
+          const cells = data.subjects
+            .map((s, cIdx) => {
+              const m = row.marks[String(s.exam_subject_id)] || { display_value: '' };
+              const val = m.display_value || '';
+              return `
+                <td style="text-align:center;padding:0.4rem 0.5rem;">
+                  <input
+                    type="text"
+                    class="me-input ${val === 'AB' ? 'is-absent' : ''}"
+                    data-row-idx="${rIdx}"
+                    data-col-idx="${cIdx}"
+                    data-student-id="${row.student}"
+                    data-student-name="${escapeHtml(row.student_name)}"
+                    data-reg-no="${escapeHtml(row.register_number)}"
+                    data-exam-subject-id="${s.exam_subject_id}"
+                    data-subject-name="${escapeHtml(s.subject_name)}"
+                    data-max-marks="${escapeHtml(s.max_marks)}"
+                    data-original="${escapeHtml(val)}"
+                    value="${escapeHtml(val)}"
+                    placeholder="—"
+                  />
+                </td>
+              `;
+            })
+            .join('');
+          return `<tr><td class="col-reg">${escapeHtml(row.register_number)}</td><td class="col-name">${escapeHtml(row.student_name)}</td>${cells}</tr>`;
+        })
+        .join('');
+
+      registerTbody.querySelectorAll('.me-input').forEach((input) => {
+        input.addEventListener('input', () => validateCellInput(input));
+        input.addEventListener('keydown', handleSheetKeyNav);
+      });
+      updateDirtyCounter();
+      populateSavedSubjectFilter(data.subjects);
+      renderSavedMarksTable();
+    }
+
+    function populateSavedSubjectFilter(subjects) {
+      const prev = savedSubjFilter.value;
+      savedSubjFilter.innerHTML =
+        '<option value="">All Subjects</option>' +
+        subjects
+          .map((s) => `<option value="${s.exam_subject_id}">${escapeHtml(s.subject_name)} (Out of ${escapeHtml(formatMaxLabel(s.max_marks))})</option>`)
+          .join('');
+      if (prev && subjects.some((s) => String(s.exam_subject_id) === prev)) {
+        savedSubjFilter.value = prev;
+      }
+    }
+
+    function renderSavedMarksTable() {
+      if (!registerData || !registerData.subjects.length || !registerData.rows.length) {
+        savedMarksSection.style.display = 'none';
+        return;
+      }
+      savedMarksSection.style.display = '';
+      const filterEsId = savedSubjFilter.value;
+      const items = [];
+      for (const row of registerData.rows) {
+        for (const subj of registerData.subjects) {
+          if (filterEsId && String(subj.exam_subject_id) !== filterEsId) continue;
+          const m = row.marks[String(subj.exam_subject_id)];
+          if (m && m.mark_id && m.status !== 'blank') {
+            items.push({
+              mark_id: m.mark_id,
+              register_number: row.register_number,
+              student_name: row.student_name,
+              subject_name: subj.subject_name,
+              max_marks: subj.max_marks,
+              display_value: m.display_value,
+            });
+          }
+        }
+      }
+      if (!items.length) {
+        savedMarksEmpty.style.display = '';
+        savedMarksWrap.style.display = 'none';
+        savedMarksTbody.innerHTML = '';
+        return;
+      }
+      savedMarksEmpty.style.display = 'none';
+      savedMarksWrap.style.display = '';
+      savedMarksTbody.innerHTML = items
+        .map(
+          (item) => `
+          <tr>
+            <td><code>${escapeHtml(item.register_number)}</code></td>
+            <td><strong>${escapeHtml(item.student_name)}</strong></td>
+            <td>${escapeHtml(item.subject_name)}</td>
+            <td style="text-align:center;">${escapeHtml(formatMaxLabel(item.max_marks))}</td>
+            <td style="text-align:center;">
+              <span class="badge ${item.display_value === 'AB' ? 'badge-warning' : 'badge-neutral'}">${escapeHtml(item.display_value)}</span>
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-edit-mark="${item.mark_id}">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" data-del-mark="${item.mark_id}">Delete</button>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+
+      savedMarksTbody.querySelectorAll('[data-edit-mark]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = items.find((i) => String(i.mark_id) === String(btn.dataset.editMark));
+          if (!item) return;
+          hideAlert(markEditAlert);
+          document.getElementById('edit-mark-id').value = item.mark_id;
+          document.getElementById('edit-mark-max').value = item.max_marks;
+          document.getElementById('edit-mark-value').value = item.display_value;
+          markEditInfo.innerHTML = `<strong>${escapeHtml(item.student_name)}</strong> (<code>${escapeHtml(item.register_number)}</code>) &mdash; <strong>${escapeHtml(item.subject_name)}</strong> (Out of ${escapeHtml(formatMaxLabel(item.max_marks))})`;
+          markEditModal.classList.remove('hidden');
+          document.getElementById('edit-mark-value').focus();
+        });
+      });
+
+      savedMarksTbody.querySelectorAll('[data-del-mark]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = items.find((i) => String(i.mark_id) === String(btn.dataset.delMark));
+          if (!item) return;
+          hideAlert(markDelAlert);
+          deletingMarkId = item.mark_id;
+          markDelSummary.innerHTML = `Delete saved mark <strong>${escapeHtml(item.display_value)}</strong> (Out of ${escapeHtml(formatMaxLabel(item.max_marks))}) for <strong>${escapeHtml(item.student_name)}</strong> (<code>${escapeHtml(item.register_number)}</code>) in <strong>${escapeHtml(item.subject_name)}</strong>?`;
+          markDelModal.classList.remove('hidden');
+        });
+      });
+    }
+
+    savedSubjFilter.addEventListener('change', renderSavedMarksTable);
+
+    mSubjectInput.addEventListener('change', () => {
+      if (!registerData) return;
+      const match = registerData.subjects.find(
+        (s) => s.subject_name.toLowerCase() === mSubjectInput.value.trim().toLowerCase()
+      );
+      if (match && !mMaxInput.value) {
+        mMaxInput.value = formatMaxLabel(match.max_marks);
+      }
+    });
+
+    manualDirectForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert(alertBox);
+      const payload = {
+        school_class: Number(classId),
+        division: Number(divisionId),
+        student: Number(mStudentSelect.value),
+        subject_name: mSubjectInput.value.trim(),
+        max_marks: mMaxInput.value.trim(),
+        raw_value: mValueInput.value.trim(),
+      };
+      mSaveBtn.disabled = true;
+      mSaveBtn.textContent = 'Saving…';
+      try {
+        let res;
+        try {
+          res = await apiRequest('/marks/manual-entry/', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+        } catch (err) {
+          if (err.status === 409) {
+            const ok = await confirmAction(err.message);
+            if (!ok) return;
+            res = await apiRequest('/marks/manual-entry/', {
+              method: 'POST',
+              body: JSON.stringify({ ...payload, confirm_overwrite: true }),
+            });
+          } else {
+            throw err;
+          }
+        }
+        showAlert(alertBox, res.message || 'Mark saved successfully.', 'success');
+        mValueInput.value = '';
+        await loadClassRegister({ preserveAlert: true });
+      } catch (err) {
+        showAlert(alertBox, err.message || 'Failed to save mark.', 'error');
+      } finally {
+        mSaveBtn.disabled = false;
+        mSaveBtn.textContent = 'Save Mark';
+      }
+    });
+
+    saveMarksBtn.addEventListener('click', async () => {
+      hideAlert(alertBox);
+      const inputs = Array.from(registerTbody.querySelectorAll('.me-input'));
+      const entries = [];
+      let overwriteCount = 0;
+
+      for (const input of inputs) {
+        const check = validateCellInput(input);
+        if (!check.valid) {
+          showAlert(alertBox, `${input.dataset.regNo} (${input.dataset.studentName}) — ${input.dataset.subjectName}: ${check.error}`, 'error');
+          input.focus();
+          return;
+        }
+        const original = (input.dataset.original || '').trim();
+        const current = input.value.trim();
+        if (original !== '' && current !== original) overwriteCount += 1;
+        entries.push({
+          student: Number(input.dataset.studentId),
+          exam_subject: Number(input.dataset.examSubjectId),
+          raw_value: current,
+        });
+      }
+
+      if (overwriteCount > 0) {
+        const ok = await confirmAction(`${overwriteCount} existing mark entry(ies) will be overwritten. Continue?`);
+        if (!ok) return;
+      }
+
+      saveMarksBtn.disabled = true;
+      saveMarksBtn.textContent = 'Saving…';
+      try {
+        const res = await apiRequest('/marks/class-register/', {
+          method: 'POST',
+          body: JSON.stringify({
+            school_class: Number(classId),
+            division: Number(divisionId),
+            confirm_overwrite: true,
+            entries,
+          }),
+        });
+        showAlert(alertBox, res.message, 'success');
+        await loadClassRegister({ preserveAlert: true });
+      } catch (err) {
+        showAlert(alertBox, err.message || 'Failed to save marks.', 'error');
+      } finally {
+        saveMarksBtn.disabled = false;
+        saveMarksBtn.textContent = 'Save Register Changes';
+      }
+    });
+
+    document.querySelectorAll('[data-close-mark-edit]').forEach((el) =>
+      el.addEventListener('click', () => markEditModal.classList.add('hidden'))
+    );
+    document.querySelectorAll('[data-close-mark-del]').forEach((el) =>
+      el.addEventListener('click', () => {
+        markDelModal.classList.add('hidden');
+        deletingMarkId = null;
+      })
+    );
+
+    markEditForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert(markEditAlert);
+      const id = document.getElementById('edit-mark-id').value;
+      const maxMarks = Number(document.getElementById('edit-mark-max').value);
+      const val = document.getElementById('edit-mark-value').value.trim();
+      if (!val) {
+        showAlert(markEditAlert, 'Enter a numeric mark (0 to max) or AB.', 'error');
+        return;
+      }
+      if (val.toUpperCase() !== 'AB' && val.toUpperCase() !== 'ABSENT') {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num < 0 || num > maxMarks) {
+          showAlert(markEditAlert, `Marks must be between 0 and ${formatMaxLabel(maxMarks)}, or AB.`, 'error');
+          return;
+        }
+      }
+      saveMarkEditBtn.disabled = true;
+      saveMarkEditBtn.textContent = 'Updating…';
+      try {
+        const res = await apiRequest(`/marks/${encodeURIComponent(id)}/`, {
+          method: 'PATCH',
+          body: JSON.stringify({ value: val }),
+        });
+        markEditModal.classList.add('hidden');
+        showAlert(alertBox, res.message || 'Mark updated successfully.', 'success');
+        await loadClassRegister({ preserveAlert: true });
+      } catch (err) {
+        showAlert(markEditAlert, err.message || 'Failed to update mark.', 'error');
+      } finally {
+        saveMarkEditBtn.disabled = false;
+        saveMarkEditBtn.textContent = 'Update Mark';
+      }
+    });
+
+    confirmDelMarkBtn.addEventListener('click', async () => {
+      if (!deletingMarkId) return;
+      hideAlert(markDelAlert);
+      confirmDelMarkBtn.disabled = true;
+      confirmDelMarkBtn.textContent = 'Deleting…';
+      try {
+        const res = await apiRequest(`/marks/${encodeURIComponent(deletingMarkId)}/`, { method: 'DELETE' });
+        markDelModal.classList.add('hidden');
+        deletingMarkId = null;
+        showAlert(alertBox, res.message || 'Mark deleted successfully.', 'success');
+        await loadClassRegister({ preserveAlert: true });
+      } catch (err) {
+        showAlert(markDelAlert, err.message || 'Failed to delete mark.', 'error');
+      } finally {
+        confirmDelMarkBtn.disabled = false;
+        confirmDelMarkBtn.textContent = 'Delete Mark';
+      }
+    });
+
+    downloadTemplateBtn.addEventListener('click', async () => {
+      hideAlert(alertBox);
+      try {
+        const className = registerData?.school_class?.name || 'Class';
+        const divName = registerData?.division?.name || 'Division';
+        await downloadApiFile(
+          `/marks/template/?school_class=${encodeURIComponent(classId)}&division=${encodeURIComponent(divisionId)}`,
+          {},
+          `marks_${className}_${divName}.xlsx`.replace(/\s+/g, '_')
+        );
+      } catch (err) {
+        showAlert(alertBox, err.message || 'Failed to download Excel template.', 'error');
+      }
+    });
+
+    function renderExcelPreview(data) {
+      pendingPreview = data;
+      excelPreviewArea.style.display = '';
+      const subjLabels = (data.detected_subjects || [])
+        .map((s) => `${s.name} (Out of ${formatMaxLabel(s.max_marks)})`)
+        .join(', ');
+
+      previewSummary.innerHTML = `
+        <span class="me-pill me-pill-valid">Valid Rows: ${data.valid_count}</span>
+        <span class="me-pill me-pill-invalid">Rejected Rows: ${data.invalid_count}</span>
+        ${data.overwrite_count > 0 ? `<span class="me-pill me-pill-warn">Overwrites Existing: ${data.overwrite_count}</span>` : ''}
+        ${subjLabels ? `<span class="me-pill me-pill-info">Subjects: ${escapeHtml(subjLabels)}</span>` : ''}
+      `;
+
+      if (data.invalid_rows && data.invalid_rows.length > 0) {
+        invalidRowsSection.style.display = '';
+        invalidRowsTbody.innerHTML = data.invalid_rows
+          .map(
+            (r) => `
+            <tr>
+              <td>${escapeHtml(r.row_number)}</td>
+              <td><strong>${escapeHtml(r.register_number)}</strong></td>
+              <td>${escapeHtml(r.student_name)}</td>
+              <td style="color:#b91c1c;">${r.errors.map(escapeHtml).join('<br>')}</td>
+            </tr>
+          `
+          )
+          .join('');
+      } else {
+        invalidRowsSection.style.display = 'none';
+      }
+
+      if (data.preview_rows && data.preview_rows.length > 0) {
+        validRowsSection.style.display = '';
+        const subjectCols = Object.keys(data.preview_rows[0].marks || {});
+        validPreviewThead.innerHTML = `
+          <tr>
+            <th style="text-align:left;">Register No.</th>
+            <th style="text-align:left;">Student Name</th>
+            ${subjectCols.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}
+          </tr>
+        `;
+        validPreviewTbody.innerHTML = data.preview_rows
+          .map(
+            (r) => `
+            <tr>
+              <td><strong>${escapeHtml(r.register_number)}</strong></td>
+              <td>${escapeHtml(r.student_name)}</td>
+              ${subjectCols.map((c) => `<td style="text-align:center;font-variant-numeric:tabular-nums;">${escapeHtml(r.marks[c] ?? '')}</td>`).join('')}
+            </tr>
+          `
+          )
+          .join('');
+        confirmExcelBtn.disabled = data.invalid_count > 0;
+      } else {
+        validRowsSection.style.display = 'none';
+      }
+    }
+
+    async function handleExcelFile(file) {
+      if (!file) return;
+      hideAlert(alertBox);
+      pendingExcelFile = file;
+      selectedFileName.textContent = file.name;
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('school_class', classId);
+      formData.append('division', divisionId);
+      formData.append('mode', 'preview');
+      formData.append('allow_update', 'true');
+
+      try {
+        const res = await apiRequest('/marks/import/', { method: 'POST', body: formData });
+        renderExcelPreview(res.data);
+      } catch (err) {
+        excelPreviewArea.style.display = 'none';
+        showAlert(alertBox, err.message || 'Excel validation failed.', 'error');
+      } finally {
+        excelFileInput.value = '';
+      }
+    }
+
+    excelFileInput.addEventListener('change', (e) => handleExcelFile(e.target.files?.[0]));
+    excelDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      excelDropzone.classList.add('is-dragover');
+    });
+    excelDropzone.addEventListener('dragleave', () => excelDropzone.classList.remove('is-dragover'));
+    excelDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      excelDropzone.classList.remove('is-dragover');
+      handleExcelFile(e.dataTransfer?.files?.[0]);
+    });
+
+    confirmExcelBtn.addEventListener('click', async () => {
+      if (!pendingExcelFile || !pendingPreview) return;
+      hideAlert(alertBox);
+      if (pendingPreview.invalid_count > 0) {
+        showAlert(alertBox, 'Please fix all rejected rows in the Excel file before saving.', 'error');
+        return;
+      }
+      if (pendingPreview.overwrite_count > 0) {
+        const ok = await confirmAction(`This upload will overwrite ${pendingPreview.overwrite_count} existing mark entry(ies). Continue?`);
+        if (!ok) return;
+      }
+
+      confirmExcelBtn.disabled = true;
+      confirmExcelBtn.textContent = 'Saving…';
+
+      const formData = new FormData();
+      formData.append('file', pendingExcelFile);
+      formData.append('school_class', classId);
+      formData.append('division', divisionId);
+      formData.append('mode', 'confirm');
+      formData.append('allow_update', 'true');
+
+      try {
+        const res = await apiRequest('/marks/import/', { method: 'POST', body: formData });
+        const warn = res.meta?.warning ? ` ${res.meta.warning}` : '';
+        showAlert(alertBox, `${res.message}${warn}`, 'success');
+        excelPreviewArea.style.display = 'none';
+        selectedFileName.textContent = 'or drag and drop here';
+        pendingExcelFile = null;
+        pendingPreview = null;
+        await loadClassRegister({ preserveAlert: true });
+      } catch (err) {
+        showAlert(alertBox, err.message || 'Failed to import marks from Excel.', 'error');
+      } finally {
+        confirmExcelBtn.disabled = false;
+        confirmExcelBtn.textContent = '4. Confirm and Save';
+      }
+    });
+
+    async function loadClassRegister({ preserveAlert = false } = {}) {
+      if (!preserveAlert) hideAlert(alertBox);
+      try {
+        const res = await apiRequest(
+          `/marks/class-register/?school_class=${encodeURIComponent(classId)}&division=${encodeURIComponent(divisionId)}`
+        );
+        renderRegister(res.data);
+      } catch (err) {
+        showAlert(alertBox, err.message || 'Unable to load class marks register.', 'error');
+      }
+    }
+
+    document.querySelectorAll('[data-close-pub-modal]').forEach((el) =>
+      el.addEventListener('click', () => pubConfirmModal.classList.add('hidden'))
+    );
+
+    publishResultBtn.addEventListener('click', () => {
+      if (!registerData?.examination) return;
+      hideAlert(pubModalAlert);
+      const isRepub = registerData.examination.publication_status === 'published';
+      pubModalTitle.textContent = isRepub ? 'Republish Result' : 'Publish Result';
+      confirmPublishBtn.textContent = isRepub ? 'Republish Result' : 'Publish Result';
+      pubModalDetails.innerHTML = `
+        <strong>Examination:</strong> ${escapeHtml(registerData.examination.name)}<br>
+        <strong>Class &amp; Division:</strong> ${escapeHtml(registerData.school_class.name)} — Division ${escapeHtml(registerData.division.name)}
+      `;
+      pubConfirmModal.classList.remove('hidden');
+    });
+
+    confirmPublishBtn.addEventListener('click', async () => {
+      if (!registerData?.examination) return;
+      hideAlert(pubModalAlert);
+      confirmPublishBtn.disabled = true;
+      confirmPublishBtn.textContent = 'Publishing…';
+      try {
+        const res = await apiRequest('/results/publish/', {
+          method: 'POST',
+          body: JSON.stringify({
+            examination: registerData.examination.id,
+            division: Number(divisionId),
+          }),
+        });
+        pubConfirmModal.classList.add('hidden');
+        showAlert(alertBox, res.message || 'Result published successfully!', 'success');
+        await loadClassRegister({ preserveAlert: true });
+      } catch (err) {
+        showAlert(pubModalAlert, err.message || 'Unable to publish result.', 'error');
+      } finally {
+        confirmPublishBtn.disabled = false;
+        confirmPublishBtn.textContent = 'Publish Result';
+      }
+    });
+
+    const delAllMarksBtn = document.getElementById('delete-all-marks-btn');
+    const delAllMarksModal = document.getElementById('del-all-marks-modal');
+    const delAllMarksAlert = document.getElementById('del-all-marks-alert');
+    const delAllMarksScope = document.getElementById('del-all-marks-scope');
+    const delAllMarksImpact = document.getElementById('del-all-marks-impact');
+    const confirmDelAllMarksBtn = document.getElementById('confirm-del-all-marks-btn');
+    let delAllMarksSubmitting = false;
+
+    document.querySelectorAll('[data-close-del-all-marks]').forEach((el) =>
+      el.addEventListener('click', () => {
+        if (!delAllMarksSubmitting) delAllMarksModal.classList.add('hidden');
+      })
+    );
+
+    delAllMarksBtn.addEventListener('click', async () => {
+      hideAlert(delAllMarksAlert);
+      confirmDelAllMarksBtn.disabled = false;
+      confirmDelAllMarksBtn.textContent = 'Permanently Delete All Marks';
+      delAllMarksScope.textContent = 'Selected Class & Division: Loading…';
+      delAllMarksImpact.textContent = 'Checking affected marks…';
+      delAllMarksModal.classList.remove('hidden');
+
+      try {
+        const params = new URLSearchParams({
+          school_class: String(classId),
+          division: String(divisionId),
+        });
+        if (registerData?.examination?.id) {
+          params.set('examination', String(registerData.examination.id));
+        }
+        const res = await apiRequest(`/marks/division-delete-impact/?${params.toString()}`);
+        const d = res.data;
+        delAllMarksScope.textContent = `Selected Class & Division: ${d.school_class_name} — Division ${d.division_name} (${d.examination_name})`;
+        delAllMarksImpact.innerHTML =
+          `<strong>Records to be permanently deleted / updated:</strong><br>` +
+          `Marks: <strong>${d.marks_count}</strong> &bull; ` +
+          `Certificates to remove: <strong>${d.certificates_count}</strong> &bull; ` +
+          `Published results to unpublish: <strong>${d.publications_count}</strong>`;
+      } catch (err) {
+        delAllMarksImpact.textContent = 'Unable to load mark counts.';
+        showAlert(delAllMarksAlert, err.message || 'Failed to check mark deletion impact.', 'error');
+      }
+    });
+
+    confirmDelAllMarksBtn.addEventListener('click', async () => {
+      if (delAllMarksSubmitting) return;
+      hideAlert(delAllMarksAlert);
+      delAllMarksSubmitting = true;
+      confirmDelAllMarksBtn.disabled = true;
+      confirmDelAllMarksBtn.textContent = 'Deleting…';
+
+      try {
+        const body = {
+          school_class: Number(classId),
+          division: Number(divisionId),
+        };
+        if (registerData?.examination?.id) {
+          body.examination = Number(registerData.examination.id);
+        }
+        const res = await apiRequest('/marks/division-delete/', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        });
+        delAllMarksModal.classList.add('hidden');
+        showAlert(alertBox, res.message || 'All marks permanently deleted.', 'success');
+        await loadClassRegister({ preserveAlert: true });
+      } catch (err) {
+        showAlert(delAllMarksAlert, err.message || 'Failed to delete marks.', 'error');
+        confirmDelAllMarksBtn.disabled = false;
+      } finally {
+        delAllMarksSubmitting = false;
+        confirmDelAllMarksBtn.textContent = 'Permanently Delete All Marks';
+      }
+    });
+
+    loadClassRegister();
+  </script>
+</body>
+</html>

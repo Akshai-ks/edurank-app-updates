@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>View Students — Teacher Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
+</head>
+<body class="t-body">
+  <header id="t-topbar"></header>
+
+  <main class="t-container">
+    <h1 id="page-title" class="t-heading">View Students</h1>
+    <p id="page-sub" class="t-sub"></p>
+
+    <div id="list-alert" class="alert hidden" role="status"></div>
+
+    <section class="card">
+      <div class="card-header">
+        <input class="form-control" id="stu-search" type="search" placeholder="Search by Student Name or Register Number..." style="max-width:340px;" />
+        <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
+          <a id="add-stu-link" href="#" class="btn btn-navy btn-sm">+ Student Entry</a>
+          <button type="button" id="delete-all-students-btn" class="btn btn-danger btn-sm">Delete All Students</button>
+        </div>
+      </div>
+
+      <div id="stu-loading" class="text-sm text-muted">Loading students...</div>
+      <div id="stu-empty" class="empty-state hidden">No students found in this class and division.</div>
+
+      <div id="stu-table-wrap" class="table-wrapper hidden">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Register Number</th>
+              <th>Student Name</th>
+              <th style="width:170px;text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="stu-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Delete All Students Modal -->
+  <div id="del-all-stu-modal" class="t-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="del-all-stu-title">
+    <div class="t-modal">
+      <div class="t-modal-head">
+        <h3 id="del-all-stu-title" style="color:#b91c1c;">Delete All Students</h3>
+        <button type="button" class="t-modal-close" data-close-del-all-stu aria-label="Close">&times;</button>
+      </div>
+      <div id="del-all-stu-alert" class="alert hidden" role="status"></div>
+      <p id="del-all-stu-scope" style="margin:0 0 0.65rem;font-weight:700;color:var(--t-navy-900);"></p>
+      <div id="del-all-stu-impact" class="t-impact-box">Checking affected records…</div>
+      <p style="margin:0.75rem 0;font-size:0.88rem;color:#991b1b;font-weight:600;">
+        WARNING: This permanently deletes all student records, login accounts, marks, certificates, notifications, and uploaded photos in this class and division from the database. Other classes and divisions will NOT be affected.
+      </p>
+      <div class="form-group" style="margin-bottom:0.85rem;">
+        <label class="form-label" for="del-all-stu-confirm-input">Type <strong>DELETE</strong> to confirm *</label>
+        <input class="form-control" id="del-all-stu-confirm-input" type="text" autocomplete="off" placeholder="Type DELETE" />
+      </div>
+      <div class="t-modal-actions">
+        <button type="button" class="btn btn-secondary" data-close-del-all-stu>Cancel</button>
+        <button type="button" id="confirm-del-all-stu-btn" class="btn btn-danger" disabled>Permanently Delete All Students</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiRequest } from "../js/api.js";
+    import { mountStudentModals } from "../js/student-crud.js";
+    import { getSelectedClass, renderTeacherTopbar, requireTeacherAuth } from "../js/teacher.js";
+    import { escapeHtml, hideAlert, showAlert } from "../js/ui.js";
+
+    if (!requireTeacherAuth()) throw new Error("Redirecting");
+    const ctx = getSelectedClass();
+    renderTeacherTopbar({ classContext: ctx });
+
+    const searchInput = document.getElementById("stu-search");
+    const listAlert = document.getElementById("list-alert");
+    let activeYearId = null;
+    let currentRows = [];
+
+    const modals = mountStudentModals({
+      onChanged: async (msg) => {
+        showAlert(listAlert, msg, "success");
+        await loadStudents();
+      },
+    });
+
+    async function initPage() {
+      document.getElementById("add-stu-link").href = `./student-entry.html?class_id=${ctx.classId}&division_id=${ctx.divisionId}`;
+      const res = await apiRequest(`/teacher/class-dashboard/?school_class=${ctx.classId}&division=${ctx.divisionId}`);
+      const d = res.data;
+      activeYearId = d.active_academic_year?.id || null;
+      document.getElementById("page-title").textContent = `${d.school_class.name} ${d.division.name} — Students`;
+      document.getElementById("page-sub").textContent = d.active_academic_year
+        ? `Academic Year: ${d.active_academic_year.name}`
+        : "";
+      await loadStudents();
+    }
+
+    async function loadStudents() {
+      const loading = document.getElementById("stu-loading");
+      const empty = document.getElementById("stu-empty");
+      const wrap = document.getElementById("stu-table-wrap");
+      loading.classList.remove("hidden");
+      empty.classList.add("hidden");
+      wrap.classList.add("hidden");
+
+      const params = new URLSearchParams({
+        school_class: String(ctx.classId),
+        division: String(ctx.divisionId),
+        page_size: "100",
+      });
+      if (activeYearId) params.set("academic_year", String(activeYearId));
+      if (searchInput.value.trim()) params.set("search", searchInput.value.trim());
+
+      try {
+        const res = await apiRequest(`/students/?${params.toString()}`);
+        const rows = res.data || [];
+        currentRows = rows;
+        loading.classList.add("hidden");
+        if (!rows.length) {
+          empty.classList.remove("hidden");
+          return;
+        }
+        wrap.classList.remove("hidden");
+        const tbody = document.getElementById("stu-tbody");
+        tbody.innerHTML = rows
+          .map(
+            (s) => `
+            <tr>
+              <td><code>${escapeHtml(s.register_number)}</code></td>
+              <td><strong>${escapeHtml(s.full_name)}</strong></td>
+              <td style="text-align:right;white-space:nowrap;">
+                <button type="button" class="btn btn-secondary btn-sm" data-edit-id="${s.id}">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" data-del-id="${s.id}">Delete</button>
+              </td>
+            </tr>
+          `
+          )
+          .join("");
+
+        tbody.querySelectorAll("[data-edit-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const stu = currentRows.find((r) => String(r.id) === String(btn.dataset.editId));
+            if (stu) modals.openEditModal(stu);
+          });
+        });
+        tbody.querySelectorAll("[data-del-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const stu = currentRows.find((r) => String(r.id) === String(btn.dataset.delId));
+            if (stu) modals.openDeleteModal(stu);
+          });
+        });
+      } catch (err) {
+        loading.classList.add("hidden");
+        showAlert(document.getElementById("list-alert"), err.message, "error");
+      }
+    }
+
+    let timer = null;
+    searchInput.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(loadStudents, 250);
+    });
+
+    const delAllStuBtn = document.getElementById("delete-all-students-btn");
+    const delAllStuModal = document.getElementById("del-all-stu-modal");
+    const delAllStuAlert = document.getElementById("del-all-stu-alert");
+    const delAllStuScope = document.getElementById("del-all-stu-scope");
+    const delAllStuImpact = document.getElementById("del-all-stu-impact");
+    const delAllStuInput = document.getElementById("del-all-stu-confirm-input");
+    const confirmDelAllStuBtn = document.getElementById("confirm-del-all-stu-btn");
+    let delAllStuSubmitting = false;
+
+    document.querySelectorAll("[data-close-del-all-stu]").forEach((el) =>
+      el.addEventListener("click", () => {
+        if (!delAllStuSubmitting) delAllStuModal.classList.add("hidden");
+      })
+    );
+
+    delAllStuInput.addEventListener("input", () => {
+      confirmDelAllStuBtn.disabled = delAllStuSubmitting || delAllStuInput.value.trim() !== "DELETE";
+    });
+
+    delAllStuBtn.addEventListener("click", async () => {
+      hideAlert(delAllStuAlert);
+      delAllStuInput.value = "";
+      confirmDelAllStuBtn.disabled = true;
+      confirmDelAllStuBtn.textContent = "Permanently Delete All Students";
+      delAllStuScope.textContent = "Selected Class & Division: Loading…";
+      delAllStuImpact.textContent = "Checking affected records…";
+      delAllStuModal.classList.remove("hidden");
+
+      try {
+        const params = new URLSearchParams({
+          school_class: String(ctx.classId),
+          division: String(ctx.divisionId),
+        });
+        if (activeYearId) params.set("academic_year", String(activeYearId));
+        const res = await apiRequest(`/students/class-delete-impact/?${params.toString()}`);
+        const d = res.data;
+        delAllStuScope.textContent = `Selected Class & Division: ${d.school_class_name} — Division ${d.division_name}`;
+        delAllStuImpact.innerHTML =
+          `<strong>Records to be permanently deleted:</strong><br>` +
+          `Students: <strong>${d.students_count}</strong> &bull; ` +
+          `Marks: <strong>${d.marks_count}</strong> &bull; ` +
+          `Certificates: <strong>${d.certificates_count}</strong> &bull; ` +
+          `Notifications: <strong>${d.notifications_count}</strong>`;
+      } catch (err) {
+        delAllStuImpact.textContent = "Unable to load record counts.";
+        showAlert(delAllStuAlert, err.message || "Failed to load deletion impact.", "error");
+      }
+    });
+
+    confirmDelAllStuBtn.addEventListener("click", async () => {
+      if (delAllStuSubmitting || delAllStuInput.value.trim() !== "DELETE") return;
+      hideAlert(delAllStuAlert);
+      delAllStuSubmitting = true;
+      confirmDelAllStuBtn.disabled = true;
+      confirmDelAllStuBtn.textContent = "Deleting…";
+
+      try {
+        const body = {
+          school_class: Number(ctx.classId),
+          division: Number(ctx.divisionId),
+          confirm_text: "DELETE",
+        };
+        if (activeYearId) body.academic_year = Number(activeYearId);
+        const res = await apiRequest("/students/class-delete/", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        delAllStuModal.classList.add("hidden");
+        showAlert(listAlert, res.message || "All students permanently deleted.", "success");
+        await loadStudents();
+      } catch (err) {
+        showAlert(delAllStuAlert, err.message || "Failed to delete students.", "error");
+        confirmDelAllStuBtn.disabled = delAllStuInput.value.trim() !== "DELETE";
+      } finally {
+        delAllStuSubmitting = false;
+        confirmDelAllStuBtn.textContent = "Permanently Delete All Students";
+      }
+    });
+
+    if (ctx) initPage();
+  </script>
+</body>
+</html>

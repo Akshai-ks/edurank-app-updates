@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Student Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/edurank-student.css?v=20261207h" />
+  <link rel="stylesheet" href="../css/Lanyard.css?v=20261207h" />
+  <link rel="stylesheet" href="../css/DailyTearOffCalendar.css" />
+  <link rel="stylesheet" href="../css/bottom-nav.css?v=20261207k" />
+</head>
+
+<body class="edurank-student">
+  <!-- Slide-in Navigation Drawer -->
+  <div id="er-drawer-backdrop" class="er-drawer-backdrop" aria-hidden="true"></div>
+  <aside id="er-drawer" class="er-drawer" aria-label="Student Navigation" aria-hidden="true">
+    <div class="er-drawer-head">
+      <div>
+        <div class="er-drawer-brand">Student Portal</div>
+        <div class="er-drawer-sub">Student Workspace</div>
+      </div>
+      <button type="button" id="er-drawer-close" class="er-drawer-close" aria-label="Close navigation menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
+    <nav class="er-drawer-nav">
+      <a href="./dashboard.html" class="er-drawer-link active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="./results.html" class="er-drawer-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+        </svg>
+        <span>My Results</span>
+      </a>
+      <a href="./notifications.html" class="er-drawer-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span>Notifications</span>
+      </a>
+      <a href="./performance.html" class="er-drawer-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18" />
+          <path d="m19 9-5 5-4-4-3 3" />
+        </svg>
+        <span>My Performance</span>
+      </a>
+      <a href="./certificates.html" class="er-drawer-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="6" />
+          <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+        </svg>
+        <span>Certificates</span>
+      </a>
+      <a href="../common/profile.html" class="er-drawer-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        <span>My Profile</span>
+      </a>
+      <a href="../common/change-password.html" class="er-drawer-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        <span>Change Password</span>
+      </a>
+    </nav>
+    <div class="er-drawer-footer">
+      <button type="button" id="er-drawer-logout" class="er-drawer-logout">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+        <span>Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="er-page" id="main-content">
+    <div id="dashboard-alert"></div>
+
+    <!-- 1. Welcome Section -->
+    <header class="er-topbar er-reveal">
+      <div class="er-topbar-left">
+        <button type="button" id="er-menu-btn" class="er-menu-btn" aria-label="Open navigation menu"
+          aria-expanded="false" aria-controls="er-drawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+        <div class="er-welcome-wrap">
+          <h1 class="er-student-name" id="stu-welcome">Welcome back!</h1>
+          <p class="er-welcome-sub">Your learning journey continues here.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Daily Motivation Banner -->
+    <section class="er-quote-banner er-reveal er-delay-1" aria-label="Daily Inspiration">
+      <div class="er-quote-top">
+        <span class="er-quote-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" />
+          </svg>
+          DAILY INSPIRATION
+        </span>
+        <svg class="er-quote-mark" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M10 7H6a4 4 0 0 0-4 4v6h6v-6H5a2 2 0 0 1 2-2h3V7zm11 0h-4a4 4 0 0 0-4 4v6h6v-6h-3a2 2 0 0 1 2-2h3V7z" />
+        </svg>
+      </div>
+      <blockquote class="er-quote-text" id="daily-quote-text">Loading today's inspiration...</blockquote>
+      <div class="er-quote-author" id="daily-quote-author"></div>
+    </section>
+
+    <!-- 3. Main Section: Centered 3D Lanyard Student ID Card -->
+    <section class="er-feature-grid er-reveal er-delay-2" aria-label="Student Identity Card">
+      <div class="er-lanyard-card" aria-label="3D Student Identity Card">
+        <div class="er-lanyard-head">
+          <h2 class="er-lanyard-title">Student ID Card</h2>
+        </div>
+        <div id="lanyard-stage" class="lanyard-stage"></div>
+      </div>
+    </section>
+
+    <!-- 4. Bottom Action Buttons: View Result + View Notification -->
+    <section class="er-actions-row er-reveal er-delay-3" aria-label="Primary Actions">
+      <a href="./results.html" class="er-action-btn er-action-primary">
+        <span class="er-action-left">
+          <span class="er-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+          </span>
+          <span>
+            <span class="er-action-title">View Result</span>
+            <span class="er-action-sub">Open your published examination results</span>
+          </span>
+        </span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </a>
+
+      <a href="./notifications.html" class="er-action-btn er-action-secondary">
+        <span class="er-action-left">
+          <span class="er-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          </span>
+          <span>
+            <span class="er-action-title">View Notification</span>
+            <span class="er-action-sub">School notices &amp; result updates</span>
+          </span>
+        </span>
+        <span id="er-unread-pill" class="er-unread-pill hidden">0</span>
+      </a>
+    </section>
+  </main>
+
+  <script type="module">
+    import { requireAuth, logoutUser } from "../js/auth.js";
+    import { apiRequest } from "../js/api.js";
+    import { escapeHtml, showAlert } from "../js/ui.js";
+    import { getDailyQuote } from "../js/components/DailyMotivation.js";
+    import { mountLanyard } from "../js/components/Lanyard.js?v=20261210a";
+    import { playDailyTearOffCalendar } from "../js/components/DailyTearOffCalendar.js";
+    import { mountStudentBottomNav } from "../js/components/bottom-nav.js?v=20261207k";
+
+    if (requireAuth("student", "..")) {
+      initDrawer();
+      renderDailyQuote();
+      mountStudentBottomNav("home");
+      loadStudentDashboard();
+    }
+
+    function initDrawer() {
+      const drawer = document.getElementById("er-drawer");
+      const backdrop = document.getElementById("er-drawer-backdrop");
+      const menuBtn = document.getElementById("er-menu-btn");
+      const closeBtn = document.getElementById("er-drawer-close");
+      const logoutBtn = document.getElementById("er-drawer-logout");
+
+      const setOpen = (isOpen) => {
+        drawer.classList.toggle("open", isOpen);
+        backdrop.classList.toggle("open", isOpen);
+        drawer.setAttribute("aria-hidden", String(!isOpen));
+        backdrop.setAttribute("aria-hidden", String(!isOpen));
+        menuBtn.setAttribute("aria-expanded", String(isOpen));
+      };
+
+      menuBtn?.addEventListener("click", () => setOpen(true));
+      closeBtn?.addEventListener("click", () => setOpen(false));
+      backdrop?.addEventListener("click", () => setOpen(false));
+      drawer?.querySelectorAll("a.er-drawer-link").forEach((link) => {
+        link.addEventListener("click", () => setOpen(false));
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && drawer.classList.contains("open")) {
+          setOpen(false);
+        }
+      });
+      logoutBtn?.addEventListener("click", () => {
+        logoutUser("../common/login.html");
+      });
+    }
+
+    function renderDailyQuote() {
+      const quote = getDailyQuote();
+      document.getElementById("daily-quote-text").textContent = `“${quote.text}”`;
+      document.getElementById("daily-quote-author").textContent = `— ${quote.author}`;
+    }
+
+    const LANYARD_OPTIONS = {
+      orientation: "portrait",
+      finish: "glossy",
+      metal: "silver",
+      size: 0.68,
+      strapLength: 0.34,
+      interactive: true,
+      intro: true,
+      gravity: 1,
+      damping: 0.5,
+      elasticity: 0.5,
+      breeze: 0.5,
+    };
+
+    async function loadStudentDashboard() {
+      const alertBox = document.getElementById("dashboard-alert");
+      const lanyardStage = document.getElementById("lanyard-stage");
+
+      try {
+        const [dashRes, notifRes] = await Promise.all([
+          apiRequest("/student/dashboard/"),
+          apiRequest("/notifications/").catch(() => null),
+        ]);
+
+        const d = dashRes?.data || {};
+        const stu = d.student || {};
+        const fullName = stu.full_name || "Student";
+        const firstName = fullName.split(/\s+/)[0] || fullName;
+
+        document.getElementById("stu-welcome").textContent = `Welcome back, ${firstName}!`;
+
+        const unread = Number(notifRes?.meta?.unread_count || 0);
+        const pill = document.getElementById("er-unread-pill");
+        if (pill && unread > 0) {
+          pill.textContent = unread > 99 ? "99+" : String(unread);
+          pill.classList.remove("hidden");
+        }
+
+        // Mount interactive 3D Lanyard ID card with authenticated student details & photo
+        mountLanyard(
+          lanyardStage,
+          {
+            full_name: fullName,
+            register_number: stu.register_number || "—",
+            school_class: stu.school_class || "—",
+            division: stu.division || "—",
+            academic_year: stu.academic_year || "—",
+            photo_url: stu.photo_url || null,
+            school_short_name: "VIVEKODAYAM BHSS",
+            school_name: "Vivekodayam Boys Higher Secondary School",
+            school_location: "Thrissur, Kerala, India",
+            logo_url: "../assets/logo.png",
+          },
+          LANYARD_OPTIONS
+        );
+
+        // Preserve once-per-day full-screen tear-off calendar welcome experience
+        playDailyTearOffCalendar({
+          registerNumber: stu.register_number || "",
+          dailyRevealMeta: d.daily_calendar_reveal || null,
+        });
+      } catch (err) {
+        if (err?.isAuthExpired) {
+          window.location.href = "../common/login.html?role=student";
+          return;
+        }
+        showAlert(alertBox, err.message || "Unable to load your dashboard right now.", "danger");
+      }
+    }
+
+    window.addEventListener("pagehide", () => {
+      const lanyardStage = document.getElementById("lanyard-stage");
+      if (typeof lanyardStage?._lanyardCleanup === "function") {
+        lanyardStage._lanyardCleanup();
+      }
+    });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Login — Vivekodayam Boys Higher Secondary School</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
+</head>
+<body class="t-body">
+  <main class="login-page">
+    <section class="card login-card" style="border-top:4px solid var(--t-navy-900);">
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
+        <span class="t-logo" aria-hidden="true">VB</span>
+        <div>
+          <h1 style="margin:0;font-size:1.2rem;color:var(--t-navy-900);">Teacher Login</h1>
+          <p class="text-xs text-muted" style="margin:0;">Vivekodayam Boys Higher Secondary School</p>
+        </div>
+      </div>
+
+      <div id="login-alert" class="alert hidden" role="status"></div>
+
+      <form id="teacher-login-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="teacher-id">Teacher ID / Username</label>
+          <input
+            class="form-control"
+            id="teacher-id"
+            type="text"
+            autocomplete="username"
+            placeholder="Enter teacher username or email"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="teacher-pw">Password</label>
+          <input
+            class="form-control"
+            id="teacher-pw"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter password"
+            required
+          />
+        </div>
+
+        <button type="submit" id="login-btn" class="btn btn-navy" style="width:100%;">
+          Login
+        </button>
+      </form>
+
+      <div style="margin-top:1.1rem;display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;">
+        <a href="../common/reset-password.html">Forgot Password?</a>
+        <a href="../index.html" class="text-muted">&larr; School Home</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { getAuthState, loginTeacher } from "../js/auth.js";
+    import { hideAlert, showAlert } from "../js/ui.js";
+
+    const existing = getAuthState();
+    if (existing?.token && existing.role === "teacher") {
+      window.location.href = "./select-class.html";
+    }
+
+    const alertEl = document.getElementById("login-alert");
+    const loginBtn = document.getElementById("login-btn");
+
+    document.getElementById("teacher-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert(alertEl);
+
+      const username = document.getElementById("teacher-id").value.trim();
+      const password = document.getElementById("teacher-pw").value;
+      if (!username || !password) {
+        showAlert(alertEl, "Please enter both Teacher ID / Username and Password.", "error");
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Logging in...";
+      try {
+        await loginTeacher({ username, password });
+        window.location.href = "./select-class.html";
+      } catch (err) {
+        showAlert(alertEl, err.message || "Invalid teacher credentials.", "error");
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login";
+      }
+    });
+  </script>
+</body>
+</html>

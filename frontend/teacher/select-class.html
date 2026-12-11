@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose Your Class &amp; Division — Teacher Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
+</head>
+<body class="t-body">
+  <header id="t-topbar"></header>
+
+  <main class="t-container">
+    <h1 class="t-heading">Choose Your Class &amp; Division</h1>
+    <p class="t-sub">Select a class and division to continue.</p>
+
+    <div id="sel-alert" class="alert hidden" role="status"></div>
+    <div id="sel-loading" class="text-sm text-muted">Loading classes and divisions...</div>
+    <div id="sel-grid"></div>
+  </main>
+
+  <script type="module">
+    import { apiRequest } from "../js/api.js";
+    import { clearSelectedClass, renderTeacherTopbar, requireTeacherAuth, saveSelectedClass } from "../js/teacher.js";
+    import { escapeHtml, showAlert } from "../js/ui.js";
+
+    if (!requireTeacherAuth()) throw new Error("Redirecting");
+    clearSelectedClass();
+    renderTeacherTopbar();
+
+    const ALLOWED_DIVS = new Set(["A", "B", "C", "D"]);
+
+    async function loadCards() {
+      try {
+        const [clsRes, divRes] = await Promise.all([
+          apiRequest("/classes/?is_active=true"),
+          apiRequest("/divisions/?is_active=true"),
+        ]);
+        const classes = clsRes.data || [];
+        const divisions = (divRes.data || []).filter((d) =>
+          ALLOWED_DIVS.has(String(d.name || "").trim().toUpperCase())
+        );
+
+        document.getElementById("sel-loading").classList.add("hidden");
+        const container = document.getElementById("sel-grid");
+
+        let delay = 0;
+        container.innerHTML = classes
+          .map((cls) => {
+            const clsDivs = divisions.filter((d) => d.school_class === cls.id);
+            if (!clsDivs.length) return "";
+            const shortCls = cls.name.replace(/^Class\s+/i, "");
+            return `
+              <section aria-label="${escapeHtml(cls.name)}">
+                <h2 class="t-group-label">${escapeHtml(cls.name)}</h2>
+                <div class="t-cards-4">
+                  ${clsDivs
+                    .map((div) => {
+                      delay += 45;
+                      return `
+                        <a
+                          href="./class-home.html?class_id=${cls.id}&division_id=${div.id}"
+                          class="t-class-card"
+                          data-c="${cls.id}"
+                          data-d="${div.id}"
+                          style="animation-delay:${delay}ms;"
+                        >
+                          <div class="t-class-card-title">${escapeHtml(shortCls)} ${escapeHtml(div.name)}</div>
+                          <span class="text-sm" style="color:var(--t-navy-800);font-weight:600;">Open &rarr;</span>
+                        </a>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </section>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll(".t-class-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            saveSelectedClass(card.dataset.c, card.dataset.d);
+          });
+        });
+      } catch (err) {
+        document.getElementById("sel-loading").classList.add("hidden");
+        showAlert(document.getElementById("sel-alert"), err.message, "error");
+      }
+    }
+
+    loadCards();
+  </script>
+</body>
+</html>

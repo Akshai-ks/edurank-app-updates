@@ -1,0 +1,72 @@
+/* Fixed Mobile-App Bottom Navigation Bar (Student Portal Only) */
+
+body.has-student-bottom-nav {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.student-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid #E2E8F0;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -6px 24px rgba(16, 44, 84, 0.08);
+  padding: 6px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.student-bottom-nav-list {
+  max-width: 600px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+}
+
+.student-bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 8px;
+  border-radius: 14px;
+  text-decoration: none;
+  color: #64748B;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.1;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.student-bottom-nav-item svg {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.2s ease;
+}
+
+.student-bottom-nav-item:hover {
+  color: #245B91;
+  background: rgba(36, 91, 145, 0.06);
+}
+
+.student-bottom-nav-item:active {
+  transform: scale(0.95);
+}
+
+.student-bottom-nav-item.is-active {
+  color: #102C54;
+  background: rgba(36, 91, 145, 0.12);
+  font-weight: 700;
+}
+
+.student-bottom-nav-item.is-active svg {
+  color: #245B91;
+  transform: translateY(-1px);
+}

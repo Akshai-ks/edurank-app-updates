@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — School Result Management System</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+</head>
+
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-header"></header>
+      <main class="app-content">
+        <div id="notif-alert" class="alert hidden" role="status"></div>
+
+        <section class="card">
+          <div class="card-header">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <h2 style="margin:0;">My Notifications</h2>
+              <span id="unread-badge" class="badge badge-warning">0 Unread</span>
+            </div>
+            <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
+              <input type="checkbox" id="include-expired-cb" />
+              <span class="text-sm">Show Expired History</span>
+            </label>
+          </div>
+
+          <div id="notif-empty" class="empty-state hidden">You have no notifications.</div>
+          <div id="notif-list" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAppShell } from "../js/components/navigation.js?v=20261207k";
+    import { apiRequest } from "../js/api.js";
+    import { requireAuth } from "../js/auth.js";
+    import { escapeHtml, showAlert } from "../js/ui.js";
+
+    const auth = requireAuth("student");
+    if (auth) {
+      initAppShell({ role: "student", activeKey: "notifications", pageTitle: "Notifications" });
+    }
+
+    const listEl = document.getElementById("notif-list");
+    const emptyEl = document.getElementById("notif-empty");
+    const unreadBadge = document.getElementById("unread-badge");
+    const expiredCb = document.getElementById("include-expired-cb");
+
+    async function loadNotifications() {
+      const q = expiredCb.checked ? "?include_expired=true" : "";
+      const res = await apiRequest(`/notifications/${q}`);
+      const items = res.data || [];
+      const unread = res.meta?.unread_count ?? 0;
+      unreadBadge.textContent = `${unread} Unread`;
+
+      if (!items.length) {
+        emptyEl.classList.remove("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+      emptyEl.classList.add("hidden");
+      listEl.innerHTML = items
+        .map(
+          (n) => `
+          <div style="padding:1rem;border:1px solid var(--color-border);border-radius:var(--radius-md);background:${n.is_read ? "var(--color-surface)" : "var(--color-primary-soft)"};display:flex;justify-content:space-between;align-items:start;gap:1rem;">
+            <div>
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <strong>${escapeHtml(n.title)}</strong>
+                ${n.is_read ? '<span class="badge badge-neutral">Read</span>' : '<span class="badge badge-warning">Unread</span>'}
+              </div>
+              <p class="text-sm text-secondary" style="margin:0.35rem 0;">${escapeHtml(n.message)}</p>
+              <div class="text-xs text-muted">${escapeHtml(n.created_at.slice(0, 16).replace("T", " "))}</div>
+            </div>
+            ${!n.is_read ? `<button type="button" class="btn btn-primary btn-sm" data-read-id="${n.id}">Mark as Read</button>` : ""}
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    listEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-read-id]");
+      if (!btn) return;
+      await apiRequest(`/notifications/${btn.dataset.readId}/read/`, { method: "POST" });
+      await loadNotifications();
+    });
+
+    expiredCb.addEventListener("change", loadNotifications);
+    if (auth) loadNotifications().catch((err) => showAlert(document.getElementById("notif-alert"), err.message, "error"));
+  </script>
+</body>
+
+</html>

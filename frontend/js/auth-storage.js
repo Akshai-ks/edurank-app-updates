@@ -1,0 +1,132 @@
+/**
+ * Secure session storage abstraction for EduRank.
+ *
+ * - For Students: uses the Android Keystore-backed WebView bridge
+ *   (`window.EduRankNativeAuth`) when running inside the Android wrapper,
+ *   with a `localStorage` fallback for standard web/WebView environments.
+ * - For Teachers: preserves `sessionStorage` behavior.
+ * - Never logs tokens or exposes them in URLs.
+ */
+
+const TEACHER_SESSION_KEY = "srms_auth_state";
+const STUDENT_PERSISTENT_KEY = "edurank_student_session";
+
+function getNativeBridge() {
+  const bridge = window.EduRankNativeAuth || window.AndroidAuthBridge;
+  if (
+    bridge &&
+    typeof bridge.getSession === "function" &&
+    typeof bridge.setSession === "function" &&
+    typeof bridge.clearSession === "function"
+  ) {
+    return bridge;
+  }
+  return null;
+}
+
+export function hasNativeKeystoreBridge() {
+  return Boolean(getNativeBridge());
+}
+
+export function getAuthState() {
+  try {
+    // 1. Check active sessionStorage (teacher or current tab cache)
+    const sessionRaw = sessionStorage.getItem(TEACHER_SESSION_KEY);
+    if (sessionRaw) {
+      const parsed = JSON.parse(sessionRaw);
+      if (parsed && typeof parsed === "object") {
+        return parsed;
+      }
+    }
+
+    // 2. Check Android Keystore-backed native bridge for persistent student session
+    const bridge = getNativeBridge();
+    if (bridge) {
+      const nativeRaw = bridge.getSession();
+      if (nativeRaw) {
+        const parsed = JSON.parse(nativeRaw);
+        if (parsed && typeof parsed === "object") {
+          return parsed;
+        }
+      }
+    }
+
+    // 3. Fallback to persistent localStorage for student session
+    const localRaw = localStorage.getItem(STUDENT_PERSISTENT_KEY);
+    if (localRaw) {
+      const parsed = JSON.parse(localRaw);
+      if (parsed && typeof parsed === "object") {
+        return parsed;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function setAuthState(state) {
+  if (!state || typeof state !== "object") {
+    clearAuthState();
+    return;
+  }
+  const serialized = JSON.stringify(state);
+
+  if (state.role === "student") {
+    const bridge = getNativeBridge();
+    if (bridge) {
+      try {
+        bridge.setSession(serialized);
+      } catch {
+        // Fallback to localStorage if bridge call fails
+        localStorage.setItem(STUDENT_PERSISTENT_KEY, serialized);
+      }
+      // Keep sessionStorage clean when Keystore bridge is active
+      sessionStorage.removeItem(TEACHER_SESSION_KEY);
+    } else {
+      localStorage.setItem(STUDENT_PERSISTENT_KEY, serialized);
+      sessionStorage.removeItem(TEACHER_SESSION_KEY);
+    }
+    return;
+  }
+
+  // Teacher or other roles: preserve sessionStorage
+  sessionStorage.setItem(TEACHER_SESSION_KEY, serialized);
+}
+
+export function clearStudentCachedData() {
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("edurank_cache_") || k.startsWith("srms_cache_"))) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearAuthState() {
+  try {
+    sessionStorage.removeItem(TEACHER_SESSION_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    localStorage.removeItem(STUDENT_PERSISTENT_KEY);
+  } catch {
+    // ignore
+  }
+  const bridge = getNativeBridge();
+  if (bridge) {
+    try {
+      bridge.clearSession();
+    } catch {
+      // ignore
+    }
+  }
+  clearStudentCachedData();
+}

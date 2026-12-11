@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vivekodayam Boys Higher Secondary School — Thrissur, Kerala</title>
+  <meta
+    name="description"
+    content="Official website of Vivekodayam Boys Higher Secondary School, Thrissur, Kerala, India."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/homepage.css" />
+</head>
+<body>
+  <div id="index-auth-loader" style="display:none;position:fixed;inset:0;z-index:99999;background:#f8fafc;align-items:center;justify-content:center;padding:1.5rem;font-family:'Inter',sans-serif;">
+    <div style="text-align:center;max-width:340px;">
+      <div style="width:52px;height:52px;margin:0 auto 1rem;border-radius:14px;background:#1e3a8a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.15rem;">ER</div>
+      <h2 style="margin:0 0 0.35rem;font-size:1.15rem;color:#0f172a;">Restoring your EduRank session...</h2>
+      <p style="margin:0;font-size:0.9rem;color:#475569;">Opening your student dashboard.</p>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try {
+        var hasNative = Boolean(
+          (window.EduRankNativeAuth && window.EduRankNativeAuth.getSession && window.EduRankNativeAuth.getSession()) ||
+          (window.AndroidAuthBridge && window.AndroidAuthBridge.getSession && window.AndroidAuthBridge.getSession())
+        );
+        if (hasNative || localStorage.getItem("edurank_student_session")) {
+          var el = document.getElementById("index-auth-loader");
+          if (el) el.style.display = "flex";
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <!-- Sticky Header & Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand-link">
+        <div class="brand-logo-slot">
+          <img
+            src="./assets/logo.png"
+            alt="Vivekodayam Boys Higher Secondary School Logo"
+            data-fallback-target="header-logo-fallback"
+          />
+          <span id="header-logo-fallback" class="brand-logo-fallback hidden">LOGO</span>
+        </div>
+        <div>
+          <div class="brand-name">Vivekodayam Boys Higher Secondary School</div>
+          <div class="brand-location">Thrissur, Kerala, India</div>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <a href="#home" class="nav-item">Home</a>
+        <a href="#about" class="nav-item">About Us</a>
+        <a href="#academics" class="nav-item">Academics</a>
+        <a href="#facilities" class="nav-item">Facilities</a>
+        <a href="#activities" class="nav-item">Activities</a>
+        <a href="#gallery" class="nav-item">Gallery</a>
+        <a href="#contact" class="nav-item">Contact</a>
+        <a href="./common/login.html" class="btn-home btn-gold" style="padding:0.55rem 1.15rem;">Sign In</a>
+      </nav>
+
+      <button
+        type="button"
+        id="mobile-menu-btn"
+        class="mobile-menu-btn"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+      >
+        &#9776;
+      </button>
+    </div>
+
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile Navigation">
+      <a href="#home" class="nav-item">Home</a>
+      <a href="#about" class="nav-item">About Us</a>
+      <a href="#academics" class="nav-item">Academics</a>
+      <a href="#facilities" class="nav-item">Facilities</a>
+      <a href="#activities" class="nav-item">Activities</a>
+      <a href="#gallery" class="nav-item">Gallery</a>
+      <a href="#contact" class="nav-item">Contact</a>
+      <a href="./common/login.html" class="btn-home btn-gold" style="margin-top:0.5rem;">Sign In</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+      <img
+        src="./assets/hero-campus.webp?v=2"
+        alt="Mahatma Gandhi Block — Vivekodayam Boys Higher Secondary School Campus"
+        class="hero-bg-img"
+        data-fallback-target="hero-photo-note"
+      />
+      <div class="hero-overlay" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <span class="hero-school-tag">Vivekodayam Boys Higher Secondary School &middot; Thrissur</span>
+        <h1 class="hero-title">SHAPING MINDS.<br />BUILDING FUTURES.</h1>
+        <p class="hero-subtitle">
+          Welcome to Vivekodayam Boys Higher Secondary School, where education, discipline,
+          knowledge and values come together to inspire the next generation.
+        </p>
+        <div class="hero-actions">
+          <a href="#about" class="btn-home btn-gold">Explore Our School</a>
+          <a href="./common/login.html" class="btn-home btn-outline-light">Sign In</a>
+        </div>
+      </div>
+
+      <div id="hero-photo-note" class="hero-photo-note hidden">
+        Official campus hero photo slot: place image at <code>frontend/assets/hero-campus.jpg</code>
+      </div>
+    </section>
+
+    <!-- Welcome / About Our School -->
+    <section id="about" class="section">
+      <div class="container about-grid">
+        <div class="photo-frame">
+          <img
+            src="./assets/about-school.webp"
+            alt="Vivekananda Block — Vivekodayam Boys Higher Secondary School"
+            data-fallback-target="about-ph"
+          />
+          <div class="photo-placeholder hidden" id="about-ph">
+            <strong>Official School Photograph</strong>
+            <span>Place photograph at frontend/assets/about-school.webp</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="eyebrow">About Our School</span>
+          <h2 class="section-heading">A Place to Learn, Grow and Excel.</h2>
+          <p class="section-lead" style="margin-bottom:1rem;">
+            Vivekodayam Boys Higher Secondary School in Thrissur, Kerala, is committed to providing
+            a supportive academic environment rooted in discipline, character, and intellectual curiosity.
+          </p>
+          <p style="color:var(--ink-600);margin:0 0 1.25rem;">
+            Home to the Vivekananda Block and Mahatma Gandhi Block, the campus preserves a proud
+            heritage—marked by Mahatma Gandhi's visit to the school on 14 October 1927.
+          </p>
+          <button type="button" id="about-read-more-btn" class="btn-home btn-outline-navy">
+            Read More
+          </button>
+          <div id="about-extra" class="about-extra hidden">
+            <p style="margin:0;">
+              Our Higher Secondary division prepares students across Science, Commerce, and
+              Humanities streams while encouraging participation in cultural, sports, and
+              academic enrichment activities.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vision and Mission -->
+    <section class="section section-muted" aria-labelledby="vm-heading">
+      <div class="container">
+        <span class="eyebrow">Our Guiding Purpose</span>
+        <h2 id="vm-heading" class="section-heading">Vision &amp; Mission</h2>
+        <div class="vm-grid" style="margin-top:2rem;">
+          <article class="vm-card">
+            <span class="eyebrow" style="margin-bottom:0.35rem;">Vision</span>
+            <h3>Inspiring Confident Learners</h3>
+            <p>
+              To inspire students to become knowledgeable, responsible and confident individuals.
+            </p>
+          </article>
+          <article class="vm-card">
+            <span class="eyebrow" style="margin-bottom:0.35rem;">Mission</span>
+            <h3>Holistic Quality Education</h3>
+            <p>
+              To provide quality education while encouraging discipline, creativity, character
+              development and lifelong learning.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Academics Section -->
+    <section id="academics" class="section">
+      <div class="container">
+        <span class="eyebrow">Academics</span>
+        <h2 class="section-heading">Higher Secondary Education</h2>
+        <p class="section-lead">
+          Structured academic streams designed to build strong subject foundations and prepare
+          students for higher studies.
+        </p>
+
+        <div class="academics-grid">
+          <article class="academic-card">
+            <div class="academic-icon" aria-hidden="true">HS</div>
+            <h3>Higher Secondary Education</h3>
+            <p>Classes 11 and 12 academic curriculum focused on conceptual clarity and continuous evaluation.</p>
+          </article>
+          <article class="academic-card">
+            <div class="academic-icon" aria-hidden="true">SC</div>
+            <h3>Science Stream</h3>
+            <p>Core studies in Physics, Chemistry, Mathematics, Biology, and Computer Science.</p>
+          </article>
+          <article class="academic-card">
+            <div class="academic-icon" aria-hidden="true">CM</div>
+            <h3>Commerce Stream</h3>
+            <p>Foundations in Accountancy, Business Studies, Economics, and quantitative analysis.</p>
+          </article>
+          <article class="academic-card">
+            <div class="academic-icon" aria-hidden="true">HM</div>
+            <h3>Humanities Stream</h3>
+            <p>Studies in History, Economics, Political Science, and social sciences.</p>
+          </article>
+          <article class="academic-card">
+            <div class="academic-icon" aria-hidden="true">LD</div>
+            <h3>Academic Learning &amp; Development</h3>
+            <p>Mentoring, periodic terminal examinations, and transparent result tracking through our portal.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Facilities Section -->
+    <section id="facilities" class="section section-muted">
+      <div class="container">
+        <span class="eyebrow">Campus Infrastructure</span>
+        <h2 class="section-heading">School Facilities</h2>
+        <p class="section-lead">
+          Dedicated learning spaces supporting classroom instruction, practical inquiry, and physical education.
+        </p>
+
+        <div class="media-grid">
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/facility-classrooms.jpg" alt="Classrooms" data-fallback-target="fac-ph-1" />
+              <div class="photo-placeholder hidden" id="fac-ph-1">
+                <strong>Classrooms</strong>
+                <span>Place photo at frontend/assets/facility-classrooms.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Classrooms</h3>
+              <p>[Facility details placeholder — add confirmed classroom description.]</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/facility-library.jpg" alt="School Library" data-fallback-target="fac-ph-2" />
+              <div class="photo-placeholder hidden" id="fac-ph-2">
+                <strong>Library</strong>
+                <span>Place photo at frontend/assets/facility-library.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Library</h3>
+              <p>[Facility details placeholder — add confirmed library resources.]</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/facility-science-lab.jpg" alt="Science Laboratories" data-fallback-target="fac-ph-3" />
+              <div class="photo-placeholder hidden" id="fac-ph-3">
+                <strong>Science Laboratories</strong>
+                <span>Place photo at frontend/assets/facility-science-lab.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Science Laboratories</h3>
+              <p>[Facility details placeholder — add confirmed laboratory details.]</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/facility-computer-lab.jpg" alt="Computer Laboratory" data-fallback-target="fac-ph-4" />
+              <div class="photo-placeholder hidden" id="fac-ph-4">
+                <strong>Computer Laboratory</strong>
+                <span>Place photo at frontend/assets/facility-computer-lab.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Computer Laboratory</h3>
+              <p>[Facility details placeholder — add confirmed computer lab details.]</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/facility-sports.jpg" alt="Sports and Physical Education" data-fallback-target="fac-ph-5" />
+              <div class="photo-placeholder hidden" id="fac-ph-5">
+                <strong>Sports &amp; Physical Education</strong>
+                <span>Place photo at frontend/assets/facility-sports.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Sports &amp; Physical Education</h3>
+              <p>[Facility details placeholder — add confirmed sports facilities.]</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- School Activities -->
+    <section id="activities" class="section">
+      <div class="container">
+        <span class="eyebrow">Student Life</span>
+        <h2 class="section-heading">School Activities</h2>
+        <p class="section-lead">
+          Encouraging well-rounded student growth through cultural, artistic, scientific, and sporting participation.
+        </p>
+
+        <div class="media-grid">
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/activity-cultural.jpg" alt="Cultural Activities" data-fallback-target="act-ph-1" />
+              <div class="photo-placeholder hidden" id="act-ph-1">
+                <strong>Cultural Activities</strong>
+                <span>Place photo at frontend/assets/activity-cultural.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Cultural Activities</h3>
+              <p>Student participation in campus cultural programmes and assemblies.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/activity-arts.jpg" alt="Arts and Competitions" data-fallback-target="act-ph-2" />
+              <div class="photo-placeholder hidden" id="act-ph-2">
+                <strong>Arts &amp; Competitions</strong>
+                <span>Place photo at frontend/assets/activity-arts.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Arts &amp; Competitions</h3>
+              <p>Creative expression through literary, music, and visual arts events.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/activity-sports.jpg" alt="Sports" data-fallback-target="act-ph-3" />
+              <div class="photo-placeholder hidden" id="act-ph-3">
+                <strong>Sports &amp; Athletics</strong>
+                <span>Place photo at frontend/assets/activity-sports.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Sports</h3>
+              <p>Teamwork, fitness, and sportsmanship on the school grounds.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/activity-science.jpg" alt="Science Exhibitions" data-fallback-target="act-ph-4" />
+              <div class="photo-placeholder hidden" id="act-ph-4">
+                <strong>Science Exhibitions</strong>
+                <span>Place photo at frontend/assets/activity-science.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Science Exhibitions</h3>
+              <p>Hands-on student projects and scientific demonstrations.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="photo-frame">
+              <img src="./assets/activity-celebrations.jpg" alt="Celebrations and Events" data-fallback-target="act-ph-5" />
+              <div class="photo-placeholder hidden" id="act-ph-5">
+                <strong>Celebrations &amp; Events</strong>
+                <span>Place photo at frontend/assets/activity-celebrations.jpg</span>
+              </div>
+            </div>
+            <div class="media-card-body">
+              <h3>Celebrations &amp; Events</h3>
+              <p>Observances and annual school gatherings uniting students and staff.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Photo Gallery -->
+    <section id="gallery" class="section section-muted">
+      <div class="container">
+        <span class="eyebrow">Campus Moments</span>
+        <h2 class="section-heading">Photo Gallery</h2>
+        <p class="section-lead">Browse photographs from campus life, events, and student activities.</p>
+
+        <div class="gallery-filters" role="group" aria-label="Gallery Categories">
+          <button type="button" class="filter-btn active" data-category="all">All</button>
+          <button type="button" class="filter-btn" data-category="campus">Campus</button>
+          <button type="button" class="filter-btn" data-category="events">Events</button>
+          <button type="button" class="filter-btn" data-category="activities">Activities</button>
+          <button type="button" class="filter-btn" data-category="celebrations">Celebrations</button>
+        </div>
+
+        <div id="gallery-grid" class="gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="section">
+      <div class="container">
+        <span class="eyebrow">Get In Touch</span>
+        <h2 class="section-heading">Contact Us</h2>
+
+        <div class="contact-grid">
+          <div class="contact-card">
+            <div class="contact-item">
+              <strong>School Name</strong>
+              <span>Vivekodayam Boys Higher Secondary School</span>
+            </div>
+            <div class="contact-item">
+              <strong>Address</strong>
+              <span>Naikkanal, Thrissur, Kerala 680001</span>
+            </div>
+            <div class="contact-item">
+              <strong>Phone Number</strong>
+              <span>+91 487 233 5482 / +91 487 232 0039</span>
+            </div>
+            <div class="contact-item">
+              <strong>Email Address</strong>
+              <span><a href="mailto:vivekodayamedu@rediffmail.com" style="color:inherit;text-decoration:none;">vivekodayamedu@rediffmail.com</a></span>
+            </div>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1.5rem;">
+              <a href="./common/login.html" class="btn-home btn-navy">Sign In to Portal</a>
+            </div>
+          </div>
+
+          <div class="map-placeholder">
+            <strong>School Location Map</strong>
+            <p style="margin:0.5rem 0 0;max-width:360px;font-size:0.9rem;">
+              Thrissur, Kerala, India. Embed your verified Google Maps iframe or campus location
+              coordinates here once confirmed.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Gallery Lightbox Modal -->
+  <div id="gallery-lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Image preview">
+    <div class="lightbox-content">
+      <div class="lightbox-media">
+        <img id="lightbox-img" src="" alt="" />
+        <div id="lightbox-placeholder" class="photo-placeholder hidden" style="position:relative;min-height:320px;width:100%;"></div>
+      </div>
+      <div class="lightbox-bar">
+        <span id="lightbox-caption" style="font-weight:600;color:var(--navy-900);"></span>
+        <div style="display:flex;gap:0.5rem;">
+          <button type="button" id="lb-prev" class="btn-home btn-outline-navy" style="padding:0.4rem 0.9rem;">Prev</button>
+          <button type="button" id="lb-next" class="btn-home btn-outline-navy" style="padding:0.4rem 0.9rem;">Next</button>
+          <button type="button" id="lb-close" class="btn-home btn-navy" style="padding:0.4rem 0.9rem;">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dark Navy Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+            <div class="brand-logo-slot" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);">
+              <img
+                src="./assets/logo.png"
+                alt="School Logo"
+                data-fallback-target="footer-logo-fallback"
+              />
+              <span id="footer-logo-fallback" class="brand-logo-fallback hidden" style="color:#ffffff;">LOGO</span>
+            </div>
+            <div>
+              <div style="font-family:var(--font-display);font-weight:700;color:#ffffff;">
+                Vivekodayam Boys Higher Secondary School
+              </div>
+              <div style="font-size:0.8rem;color:#94a3b8;">Thrissur, Kerala, India</div>
+            </div>
+          </div>
+          <p style="font-size:0.9rem;margin:0;max-width:380px;">
+            Committed to academic excellence, discipline, and character development for Higher Secondary students.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Quick Links</h3>
+          <ul class="footer-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#about">About Us</a></li>
+            <li><a href="#academics">Academics</a></li>
+            <li><a href="#facilities">Facilities</a></li>
+            <li><a href="#gallery">Gallery</a></li>
+            <li><a href="./common/login.html">Portal Sign In</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Contact Details</h3>
+          <ul class="footer-links">
+            <li>Naikkanal, Thrissur, Kerala 680001</li>
+            <li>Phone: +91 487 233 5482 / +91 487 232 0039</li>
+            <li>Email: vivekodayamedu@rediffmail.com</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 Vivekodayam Boys Higher Secondary School, Thrissur. All rights reserved.</span>
+        <span>Official School &amp; Result Portal</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/homepage.js"></script>
+  <script type="module">
+    import { getAuthState, getPortalHome, verifyStudentSession } from "./js/auth.js";
+
+    const loader = document.getElementById("index-auth-loader");
+    const saved = getAuthState();
+    if (saved && saved.role === "student" && (saved.access || saved.refresh || saved.token)) {
+      verifyStudentSession().then((res) => {
+        if (res.status === "authenticated") {
+          window.location.href = res.auth.must_change_password
+            ? "./common/change-password.html"
+            : getPortalHome("student", ".");
+        } else if (res.status === "offline") {
+          window.location.href = "./common/login.html?role=student";
+        } else if (loader) {
+          loader.style.display = "none";
+        }
+      });
+    } else if (loader) {
+      loader.style.display = "none";
+    }
+  </script>
+</body>
+</html>

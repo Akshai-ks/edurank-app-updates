@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Results — Student Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/edurank-student.css" />
+</head>
+
+<body class="edurank-student">
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-header"></header>
+      <main class="app-content">
+        <div
+          style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;"
+          class="er-reveal">
+          <a href="./dashboard.html" class="er-btn-gold">&larr; Back to Student Dashboard</a>
+          <button type="button" id="print-result-btn" class="er-btn-primary" onclick="window.print()">Print
+            Result</button>
+        </div>
+
+        <div id="res-alert" class="alert hidden" role="status"></div>
+
+        <section class="card er-reveal er-reveal-delay-1" style="margin-bottom:1.25rem;">
+          <div class="card-header">
+            <div>
+              <h2 style="margin:0;">My Published Results</h2>
+              <p class="text-xs text-muted" style="margin:0.2rem 0 0;">Select any published examination to view
+                subject-wise marks and summary.</p>
+            </div>
+            <select id="exam-select" class="form-control" style="max-width:320px;">
+              <option value="">Loading examinations...</option>
+            </select>
+          </div>
+        </section>
+
+        <div id="no-results" class="empty-state hidden">
+          No published results are available for your account yet.
+        </div>
+
+        <section id="selected-subjects-card" class="card er-reveal er-reveal-delay-2 hidden"
+          style="margin-bottom:1.25rem;" aria-label="My Selected Subjects">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <div>
+              <h3 style="margin:0;">My Selected Subjects</h3>
+              <p class="text-xs text-muted" style="margin:0.2rem 0 0;">Subjects you are enrolled in for this examination
+                (subject reference only).</p>
+            </div>
+          </div>
+          <div id="selected-subjects-list" style="display:flex;flex-wrap:wrap;gap:0.55rem;"></div>
+        </section>
+
+        <section id="result-detail-card" class="card er-reveal er-reveal-delay-2 hidden">
+          <div class="card-header">
+            <div>
+              <h3 id="detail-exam-name" style="margin:0;"></h3>
+              <p id="detail-exam-meta" class="text-xs text-muted" style="margin:0.2rem 0 0;"></p>
+            </div>
+            <span id="detail-status-badge" class="badge"></span>
+          </div>
+
+          <div class="stat-grid" style="margin-bottom:1.25rem;">
+            <div class="stat-card">
+              <div class="stat-label">Total Marks</div>
+              <div class="stat-value" id="detail-total"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Percentage</div>
+              <div class="stat-value" id="detail-pct"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Grade</div>
+              <div class="stat-value" id="detail-grade"></div>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>Marks Obtained</th>
+                  <th>Maximum Marks</th>
+                  <th>Percentage</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="detail-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAppShell } from "../js/components/navigation.js?v=20261207k";
+    import { apiRequest } from "../js/api.js";
+    import { requireAuth } from "../js/auth.js";
+    import { escapeHtml, showAlert } from "../js/ui.js";
+
+    const auth = requireAuth("student");
+    if (auth) {
+      initAppShell({ role: "student", activeKey: "my-results", pageTitle: "My Results" });
+    }
+
+    const examSelect = document.getElementById("exam-select");
+    let resultsList = [];
+
+    function renderSelectedResult() {
+      const selectedId = Number(examSelect.value);
+      const r = resultsList.find((x) => x.examination_id === selectedId);
+      if (!r) return;
+
+      document.getElementById("result-detail-card").classList.remove("hidden");
+      document.getElementById("detail-exam-name").textContent = r.examination_name;
+      document.getElementById("detail-exam-meta").textContent =
+        `${r.academic_year} · ${r.school_class} Division ${r.division} · ${r.exam_type}`;
+
+      const badge = document.getElementById("detail-status-badge");
+      badge.className = `badge ${r.result_status === "Pass" ? "badge-success" : "badge-danger"}`;
+      badge.textContent = r.result_status;
+
+      document.getElementById("detail-total").textContent = `${r.total_marks_obtained} / ${r.total_max_marks}`;
+      document.getElementById("detail-pct").textContent = `${r.percentage.toFixed(2)}%`;
+      document.getElementById("detail-grade").textContent = r.grade;
+
+      const selectedSubjects = (r.subjects || []).filter(
+        (s) => !(s.is_compulsory === false && s.status === "blank")
+      );
+
+      document.getElementById("detail-tbody").innerHTML = selectedSubjects
+        .map((s) => {
+          const markCell =
+            s.status === "absent"
+              ? '<span class="badge badge-danger">Absent</span>'
+              : s.status === "blank"
+                ? '<span class="badge badge-neutral">Not Entered</span>'
+                : `<strong>${escapeHtml(s.display_marks)}</strong>`;
+          const pctCell = s.percentage !== null ? `${s.percentage.toFixed(2)}%` : "—";
+          const statusCell =
+            s.passed === true
+              ? '<span class="badge badge-success">Pass</span>'
+              : s.passed === false
+                ? '<span class="badge badge-danger">Fail</span>'
+                : '<span class="badge badge-neutral">—</span>';
+          return `
+            <tr>
+              <td><strong>${escapeHtml(s.subject_name)}</strong> <span class="text-xs text-muted">(${escapeHtml(s.subject_code)})</span></td>
+              <td>${markCell}</td>
+              <td>${s.max_marks}</td>
+              <td>${pctCell}</td>
+              <td>${statusCell}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    let subjectsByExam = new Map();
+
+    function renderSelectedSubjectsList(examId) {
+      const card = document.getElementById("selected-subjects-card");
+      const listEl = document.getElementById("selected-subjects-list");
+      const subjects = subjectsByExam.get(Number(examId)) || [];
+      if (!subjects.length) {
+        card.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+      card.classList.remove("hidden");
+      listEl.innerHTML = subjects
+        .map(
+          (s) => `
+          <span style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 0.85rem;border-radius:999px;background:#F3F6FA;border:1px solid #BFC9D5;color:#102C54;font-size:0.86rem;font-weight:600;">
+            <span>${escapeHtml(s.subject_name)}</span>
+            ${s.subject_code ? `<span class="text-xs" style="color:#245B91;">(${escapeHtml(s.subject_code)})</span>` : ""}
+          </span>
+        `
+        )
+        .join("");
+    }
+
+    async function loadResults() {
+      const [res, subjRes] = await Promise.all([
+        apiRequest("/results/my-results/"),
+        apiRequest("/results/my-subjects/").catch(() => null),
+      ]);
+      resultsList = res.data || [];
+      subjectsByExam = new Map(
+        (subjRes?.data || []).map((entry) => [Number(entry.examination_id), entry.subjects || []])
+      );
+      if (!resultsList.length) {
+        examSelect.innerHTML = '<option value="">No published results</option>';
+        document.getElementById("no-results").classList.remove("hidden");
+        return;
+      }
+
+      const urlExamId = new URLSearchParams(window.location.search).get("exam");
+      examSelect.innerHTML = resultsList
+        .map((r) => `<option value="${r.examination_id}">${escapeHtml(r.examination_name)} (${escapeHtml(r.academic_year)})</option>`)
+        .join("");
+      if (urlExamId && resultsList.some((r) => String(r.examination_id) === urlExamId)) {
+        examSelect.value = urlExamId;
+      }
+      renderSelectedResult();
+      renderSelectedSubjectsList(examSelect.value);
+    }
+
+    examSelect.addEventListener("change", () => {
+      renderSelectedResult();
+      renderSelectedSubjectsList(examSelect.value);
+    });
+
+    if (auth) {
+      loadResults().catch((err) => showAlert(document.getElementById("res-alert"), err.message, "error"));
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,502 @@
+/**
+ * React Bits Lanyard — EduRank Portrait 3D Student ID Card (Three.js).
+ * Supports gold hardware, glossy finish, drag physics, click-to-flip,
+ * ResizeObserver responsiveness, full resource disposal, and static fallback.
+ */
+
+import { escapeHtml } from "../ui.js";
+
+const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+function hasWebGL() {
+    try {
+        const c = document.createElement("canvas");
+        return Boolean(
+            window.WebGLRenderingContext &&
+            (c.getContext("webgl") || c.getContext("experimental-webgl"))
+        );
+    } catch {
+        return false;
+    }
+}
+
+function getInitials(name) {
+    const parts = String(name || "ST").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "ST";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function loadOptionalImage(url) {
+    if (!url) return Promise.resolve(null);
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+    });
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, r);
+    } else {
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+}
+
+function buildPortraitFaceTexture(THREE, student, side = "front", assets = {}) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 520;
+    canvas.height = 760;
+    const ctx = canvas.getContext("2d");
+
+    // Card background
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, 520, 760);
+
+    // Subtle outer border
+    ctx.strokeStyle = "#E5DFD0";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 504, 744);
+
+    // Top navy & champagne-gold header bar
+    ctx.fillStyle = "#14243A";
+    ctx.fillRect(0, 0, 520, 22);
+    ctx.fillStyle = "#D6B779";
+    ctx.fillRect(0, 22, 520, 5);
+
+    // Lanyard slot cutout
+    ctx.fillStyle = "#F8F7F2";
+    ctx.strokeStyle = "#D6B779";
+    ctx.lineWidth = 3;
+    drawRoundedRectPath(ctx, 214, 38, 92, 16, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const schoolShort = student.school_short_name || "VIVEKODAYAM BHSS";
+    const schoolFull = student.school_name || "Vivekodayam Boys Higher Secondary School";
+    const schoolLocation = student.school_location || "Thrissur, Kerala, India";
+
+    if (side === "front") {
+        // School logo or crest
+        if (assets.logoImg) {
+            ctx.save();
+            drawRoundedRectPath(ctx, 228, 72, 64, 64, 14);
+            ctx.clip();
+            ctx.drawImage(assets.logoImg, 228, 72, 64, 64);
+            ctx.restore();
+        } else {
+            ctx.fillStyle = "#14243A";
+            drawRoundedRectPath(ctx, 228, 72, 64, 64, 16);
+            ctx.fill();
+            ctx.strokeStyle = "#D6B779";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.fillStyle = "#D6B779";
+            ctx.font = "bold 23px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("VB", 260, 112);
+        }
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#14243A";
+        ctx.font = "bold 20px system-ui, sans-serif";
+        ctx.fillText(schoolShort, 260, 168);
+
+        ctx.fillStyle = "#7C8795";
+        ctx.font = "600 13px system-ui, sans-serif";
+        ctx.fillText("STUDENT IDENTITY CARD", 260, 194);
+
+        // Champagne-gold divider
+        ctx.strokeStyle = "#D6B779";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(64, 214);
+        ctx.lineTo(456, 214);
+        ctx.stroke();
+
+        // Student photograph or initials avatar
+        if (assets.photoImg) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(260, 304, 60, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(assets.photoImg, 200, 244, 120, 120);
+            ctx.restore();
+            ctx.strokeStyle = "#D6B779";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(260, 304, 60, 0, Math.PI * 2);
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = "#EAF0F6";
+            ctx.strokeStyle = "#D6B779";
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(260, 304, 60, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#14243A";
+            ctx.font = "bold 36px system-ui, sans-serif";
+            ctx.fillText(getInitials(student.full_name), 260, 316);
+        }
+
+        // Student name
+        const name = String(student.full_name || "Student").slice(0, 26);
+        ctx.fillStyle = "#14243A";
+        ctx.font = "bold 28px system-ui, sans-serif";
+        ctx.fillText(name, 260, 412);
+
+        // Info panel
+        ctx.fillStyle = "#F8F7F2";
+        ctx.strokeStyle = "#E5DFD0";
+        ctx.lineWidth = 2;
+        drawRoundedRectPath(ctx, 42, 452, 436, 244, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        const rows = [
+            ["Register No.", student.register_number || "—"],
+            ["Class", student.school_class || "—"],
+            ["Division", student.division || "—"],
+            ["Academic Year", student.academic_year || "—"],
+        ];
+        rows.forEach(([label, val], i) => {
+            const y = 502 + i * 50;
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#7C8795";
+            ctx.font = "600 16px system-ui, sans-serif";
+            ctx.fillText(label, 68, y);
+
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#14243A";
+            ctx.font = "bold 18px system-ui, sans-serif";
+            ctx.fillText(String(val), 452, y);
+        });
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#7C8795";
+        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.fillText("TAP TO FLIP", 260, 728);
+    } else {
+        // Back side
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#14243A";
+        ctx.font = "bold 20px system-ui, sans-serif";
+        ctx.fillText(schoolShort, 260, 118);
+
+        ctx.fillStyle = "#7C8795";
+        ctx.font = "500 14px system-ui, sans-serif";
+        ctx.fillText(schoolFull.slice(0, 42), 260, 146);
+        ctx.fillText(schoolLocation, 260, 170);
+
+        // Subtle champagne-gold dot matrix pattern
+        ctx.fillStyle = "rgba(214, 183, 121, 0.45)";
+        for (let x = 110; x <= 410; x += 30) {
+            for (let y = 216; y <= 336; y += 30) {
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        ctx.fillStyle = "#203B5C";
+        ctx.font = "600 16px system-ui, sans-serif";
+        ctx.fillText("Official Student Identification", 260, 398);
+        ctx.fillStyle = "#7C8795";
+        ctx.font = "500 15px system-ui, sans-serif";
+        ctx.fillText("This card is issued to the student", 260, 428);
+        ctx.fillText("named on the reverse side.", 260, 452);
+
+        ctx.fillStyle = "#F8F7F2";
+        ctx.strokeStyle = "#E5DFD0";
+        ctx.lineWidth = 2;
+        drawRoundedRectPath(ctx, 56, 492, 408, 134, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#14243A";
+        ctx.font = "600 16px system-ui, sans-serif";
+        ctx.fillText(`Register Number: ${student.register_number || "—"}`, 260, 544);
+        ctx.fillText(`Academic Year: ${student.academic_year || "—"}`, 260, 584);
+
+        ctx.fillStyle = "#B9944A";
+        ctx.font = "700 14px system-ui, sans-serif";
+        ctx.fillText("EDURANK STUDENT PORTAL", 260, 688);
+
+        ctx.fillStyle = "#7C8795";
+        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.fillText("TAP TO RETURN TO FRONT", 260, 728);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function renderStaticFallback(stageEl, student) {
+  const schoolShort = student.school_short_name || "VIVEKODAYAM BHSS";
+  const logoSrc = escapeHtml(student.logo_url || "../assets/logo.png");
+  const avatarHtml = student.photo_url
+    ? `<img src="${escapeHtml(student.photo_url)}" alt="${escapeHtml(student.full_name || "Student")}" class="lanyard-static-photo" />`
+    : `<div class="lanyard-static-avatar">${escapeHtml(getInitials(student.full_name))}</div>`;
+
+    stageEl.innerHTML = `
+    <div class="lanyard-static-portrait" aria-label="Student Identity Card">
+      <div class="lanyard-static-topbar"></div>
+      <img src="${logoSrc}" alt="${escapeHtml(schoolShort)} Logo" class="lanyard-static-logo" style="background:#fff;object-fit:contain;padding:2px;" onerror="this.outerHTML='<div class=&quot;lanyard-static-logo&quot;>VB</div>'" />
+      <div class="lanyard-static-school">${escapeHtml(schoolShort)}</div>
+      <div class="lanyard-static-label">STUDENT IDENTITY CARD</div>
+      ${avatarHtml}
+      <div class="lanyard-static-name">${escapeHtml(student.full_name || "Student")}</div>
+      <div class="lanyard-static-details">
+        <div><span>Register No.</span><strong>${escapeHtml(student.register_number || "—")}</strong></div>
+        <div><span>Class</span><strong>${escapeHtml(student.school_class || "—")}</strong></div>
+        <div><span>Division</span><strong>${escapeHtml(student.division || "—")}</strong></div>
+        <div><span>Academic Year</span><strong>${escapeHtml(student.academic_year || "—")}</strong></div>
+      </div>
+    </div>
+  `;
+}
+
+export function mountLanyard(
+    stageEl,
+    student = {},
+    {
+        gravity = 1,
+        damping = 0.5,
+        elasticity = 0.5,
+        breeze = 0.2,
+        interactive = true,
+        intro = true,
+        metal = "gold",
+        finish = "glossy",
+    } = {}
+) {
+    if (!stageEl) return;
+
+    if (typeof stageEl._lanyardCleanup === "function") {
+        stageEl._lanyardCleanup();
+        stageEl._lanyardCleanup = null;
+    }
+
+    renderStaticFallback(stageEl, student);
+
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    if (reducedMotion || !hasWebGL()) return;
+
+    let cancelled = false;
+    let rafId = null;
+    let renderer = null;
+    let isVisible = true;
+    let targetFlip = 0;
+
+    const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Three.js CDN timeout")), 4000)
+    );
+
+    Promise.all([
+        Promise.race([import(THREE_CDN), timeoutPromise]),
+        loadOptionalImage(student.logo_url || "../assets/logo.png"),
+        loadOptionalImage(student.photo_url || ""),
+    ])
+        .then(([THREE, logoImg, photoImg]) => {
+            if (cancelled || !document.body.contains(stageEl)) return;
+
+            const width = stageEl.clientWidth || 420;
+            const height = stageEl.clientHeight || 430;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+            camera.position.set(0, -0.25, 7.6);
+
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(width, height);
+            renderer.domElement.className = "lanyard-canvas";
+
+            scene.add(new THREE.AmbientLight(0xffffff, 1.55));
+            const keyLight = new THREE.DirectionalLight(0xfff9eb, 0.95);
+            keyLight.position.set(2.5, 4, 5);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0xd6b779, 0.35);
+            rimLight.position.set(-3, -1, 3);
+            scene.add(rimLight);
+
+            const pivot = new THREE.Group();
+            pivot.position.set(0, 2.35, 0);
+            scene.add(pivot);
+
+            const strapGeo = new THREE.BoxGeometry(0.26, 1.4, 0.03);
+            const strapMat = new THREE.MeshStandardMaterial({
+                color: 0x14243a,
+                roughness: 0.72,
+                metalness: 0.08,
+            });
+            const strap = new THREE.Mesh(strapGeo, strapMat);
+            strap.position.set(0, -0.7, 0);
+            pivot.add(strap);
+
+            const hardwareColor = metal === "silver" ? 0xd9dce2 : metal === "graphite" ? 0x4d4f55 : 0xd6b779;
+            const ringGeo = new THREE.TorusGeometry(0.11, 0.022, 16, 48);
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: hardwareColor,
+                roughness: 0.25,
+                metalness: 0.85,
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.position.set(0, -1.42, 0);
+            pivot.add(ring);
+
+            const frontTex = buildPortraitFaceTexture(THREE, student, "front", { logoImg, photoImg });
+            const backTex = buildPortraitFaceTexture(THREE, student, "back", { logoImg, photoImg });
+            const roughness = finish === "matte" ? 0.8 : 0.35;
+
+            const cardGeo = new THREE.BoxGeometry(1.9, 2.75, 0.045);
+            const edgeMat = new THREE.MeshStandardMaterial({
+                color: 0xe5dfd0,
+                roughness: 0.45,
+                metalness: 0.1,
+            });
+            const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness });
+            const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness });
+
+            const card = new THREE.Mesh(cardGeo, [
+                edgeMat,
+                edgeMat,
+                edgeMat,
+                edgeMat,
+                frontMat,
+                backMat,
+            ]);
+            card.position.set(0, -2.85, 0);
+            pivot.add(card);
+
+            stageEl.innerHTML = "";
+            stageEl.appendChild(renderer.domElement);
+
+            let rotY = 0;
+            let velY = 0;
+            let rotZ = intro ? 0.28 : 0;
+            let velZ = 0;
+            let rotX = 0;
+            let velX = 0;
+            let dragging = false;
+            let moved = false;
+            let lastX = 0;
+            let lastY = 0;
+            let t = 0;
+
+            const onPointerDown = (e) => {
+                if (!interactive) return;
+                dragging = true;
+                moved = false;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                renderer.domElement.setPointerCapture?.(e.pointerId);
+            };
+
+            const onPointerMove = (e) => {
+                if (!dragging || !interactive) return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                rotY += dx * 0.012;
+                velY = dx * 0.008;
+                rotZ = Math.max(-0.45, Math.min(0.45, rotZ + dx * 0.002));
+                rotX = Math.max(-0.35, Math.min(0.35, rotX + dy * 0.004));
+            };
+
+            const onPointerUp = (e) => {
+                if (!dragging) return;
+                dragging = false;
+                renderer.domElement.releasePointerCapture?.(e.pointerId);
+                if (!moved && interactive) {
+                    targetFlip = targetFlip === 0 ? Math.PI : 0;
+                }
+            };
+
+            renderer.domElement.addEventListener("pointerdown", onPointerDown);
+            renderer.domElement.addEventListener("pointermove", onPointerMove);
+            renderer.domElement.addEventListener("pointerup", onPointerUp);
+            renderer.domElement.addEventListener("pointercancel", onPointerUp);
+
+            const resizeObserver = new ResizeObserver(() => {
+                if (!renderer) return;
+                const w = stageEl.clientWidth || 420;
+                const h = stageEl.clientHeight || 430;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            });
+            resizeObserver.observe(stageEl);
+
+            const intersectionObserver = new IntersectionObserver(([entry]) => {
+                isVisible = entry.isIntersecting;
+            });
+            intersectionObserver.observe(stageEl);
+
+            const animate = () => {
+                if (cancelled) return;
+                rafId = requestAnimationFrame(animate);
+                if (!isVisible || document.hidden) return;
+
+                t += 0.016;
+                if (!dragging) {
+                    const springK = 0.06 * elasticity * Math.max(gravity, 0.4);
+                    const dampFactor = 1 - 0.06 * damping;
+                    velZ = (velZ - rotZ * springK + Math.sin(t * 1.4) * 0.0008 * breeze) * dampFactor;
+                    rotZ += velZ;
+                    velX = (velX - rotX * springK) * dampFactor;
+                    rotX += velX;
+                    velY = (velY + (targetFlip - rotY) * 0.08) * 0.82;
+                    rotY += velY;
+                }
+
+                pivot.rotation.z = rotZ;
+                pivot.rotation.x = rotX;
+                card.rotation.y = rotY;
+                renderer.render(scene, camera);
+            };
+            animate();
+
+            stageEl._lanyardCleanup = () => {
+                cancelled = true;
+                if (rafId) cancelAnimationFrame(rafId);
+                resizeObserver.disconnect();
+                intersectionObserver.disconnect();
+                renderer?.domElement.removeEventListener("pointerdown", onPointerDown);
+                renderer?.domElement.removeEventListener("pointermove", onPointerMove);
+                renderer?.domElement.removeEventListener("pointerup", onPointerUp);
+                renderer?.domElement.removeEventListener("pointercancel", onPointerUp);
+                [strapGeo, ringGeo, cardGeo].forEach((g) => g.dispose());
+                [strapMat, ringMat, edgeMat, frontMat, backMat].forEach((m) => m.dispose());
+                [frontTex, backTex].forEach((tx) => tx.dispose());
+                renderer?.dispose();
+            };
+        })
+        .catch(() => {
+            // Static fallback remains rendered
+        });
+
+    stageEl._lanyardCleanup = () => {
+        cancelled = true;
+        if (rafId) cancelAnimationFrame(rafId);
+    };
+}

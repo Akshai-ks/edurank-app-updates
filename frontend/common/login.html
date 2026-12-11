@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Vivekodayam Boys Higher Secondary School</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+</head>
+<body>
+  <!-- Startup Session Verification Overlay (prevents login-page flashing) -->
+  <div id="auth-startup-screen" class="hidden" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:var(--color-bg,#f8fafc);">
+    <div class="card" style="width:100%;max-width:380px;text-align:center;padding:2rem 1.5rem;">
+      <div class="sidebar-logo" style="margin:0 auto 1rem;" aria-hidden="true">ER</div>
+      <h2 id="startup-title" style="margin:0 0 0.4rem;font-size:1.15rem;">Checking your session...</h2>
+      <p id="startup-subtitle" class="text-sm text-muted" style="margin:0 0 1.25rem;">Taking you to your EduRank dashboard.</p>
+      <div id="startup-actions" class="hidden" style="display:flex;gap:0.65rem;justify-content:center;">
+        <button type="button" id="startup-retry-btn" class="btn btn-primary">Retry</button>
+        <button type="button" id="startup-logout-btn" class="btn btn-secondary">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var hasNative = Boolean(
+        (window.EduRankNativeAuth && window.EduRankNativeAuth.getSession && window.EduRankNativeAuth.getSession()) ||
+        (window.AndroidAuthBridge && window.AndroidAuthBridge.getSession && window.AndroidAuthBridge.getSession())
+      );
+      var hasSaved = false;
+      try {
+        hasSaved = Boolean(
+          hasNative ||
+          localStorage.getItem("edurank_student_session") ||
+          sessionStorage.getItem("srms_auth_state")
+        );
+      } catch (e) {
+        hasSaved = hasNative;
+      }
+      if (hasSaved) {
+        var screen = document.getElementById("auth-startup-screen");
+        if (screen) screen.classList.remove("hidden");
+        document.documentElement.dataset.authChecking = "true";
+      } else {
+        var screenEl = document.getElementById("auth-startup-screen");
+        if (screenEl) screenEl.style.display = "none";
+      }
+    })();
+  </script>
+
+  <main class="login-page" id="login-main">
+    <section class="card login-card" aria-labelledby="login-heading">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <span class="sidebar-logo" aria-hidden="true">VB</span>
+          <div>
+            <h1 id="login-heading" style="margin:0;font-size:1.15rem;">School Result System</h1>
+            <p class="text-xs text-muted" style="margin:0;">Vivekodayam Boys Higher Secondary School</p>
+          </div>
+        </div>
+        <span id="api-status-badge" class="badge badge-neutral">Checking API...</span>
+      </div>
+
+      <div class="role-tabs" role="tablist" aria-label="Select portal">
+        <button type="button" class="role-tab active" role="tab" aria-selected="true" data-role="teacher">
+          Teacher Login
+        </button>
+        <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="student">
+          Student Login
+        </button>
+      </div>
+
+      <div id="login-feedback" class="alert hidden" role="status"></div>
+
+      <form id="login-form" novalidate>
+        <div id="teacher-fields">
+          <div class="form-group">
+            <label class="form-label" for="teacher-username">Teacher Username or Email</label>
+            <input class="form-control" id="teacher-username" name="username" type="text" autocomplete="username" placeholder="Enter teacher username or email" />
+          </div>
+        </div>
+
+        <div id="student-fields" class="hidden">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="student-class">Class</label>
+              <select class="form-control" id="student-class" name="class_id">
+                <option value="">Loading classes...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="student-division">Division</label>
+              <select class="form-control" id="student-division" name="division_id">
+                <option value="">Select class first</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="student-regno">Register Number</label>
+            <input class="form-control" id="student-regno" name="register_number" type="text" placeholder="Enter register number" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required />
+        </div>
+
+        <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%;">
+          Sign In
+        </button>
+      </form>
+
+      <div style="margin-top:1rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <a href="./reset-password.html" class="text-sm">Forgot / Reset Password?</a>
+        <a href="../index.html" class="text-sm text-muted">&larr; Back to School Home</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { apiRequest, checkApiHealth } from "../js/api.js";
+    import {
+      getAuthState,
+      getPortalHome,
+      loginStudent,
+      loginTeacher,
+      logoutUser,
+      verifyStudentSession,
+    } from "../js/auth.js";
+    import { escapeHtml, hideAlert, showAlert } from "../js/ui.js";
+
+    const startupScreen = document.getElementById("auth-startup-screen");
+    const startupTitle = document.getElementById("startup-title");
+    const startupSubtitle = document.getElementById("startup-subtitle");
+    const startupActions = document.getElementById("startup-actions");
+    const loginMain = document.getElementById("login-main");
+
+    function showLoginForm() {
+      if (startupScreen) {
+        startupScreen.classList.add("hidden");
+        startupScreen.style.display = "none";
+      }
+      if (loginMain) {
+        loginMain.style.display = "";
+      }
+    }
+
+    async function checkSavedSessionOnLaunch() {
+      const existingAuth = getAuthState();
+      if (!existingAuth || (!existingAuth.token && !existingAuth.access && !existingAuth.refresh)) {
+        showLoginForm();
+        return;
+      }
+
+      if (existingAuth.role === "teacher" && existingAuth.token) {
+        window.location.href = getPortalHome("teacher", "..");
+        return;
+      }
+
+      if (loginMain) loginMain.style.display = "none";
+      if (startupScreen) {
+        startupScreen.classList.remove("hidden");
+        startupScreen.style.display = "flex";
+      }
+      startupTitle.textContent = "Welcome back to EduRank";
+      startupSubtitle.textContent = "Verifying your session...";
+      startupActions.classList.add("hidden");
+
+      const result = await verifyStudentSession();
+      if (result.status === "authenticated") {
+        window.location.href = result.auth.must_change_password
+          ? "./change-password.html"
+          : getPortalHome("student", "..");
+        return;
+      }
+
+      if (result.status === "other_role") {
+        window.location.href = getPortalHome(result.auth.role, "..");
+        return;
+      }
+
+      if (result.status === "offline") {
+        startupTitle.textContent = "You appear to be offline";
+        startupSubtitle.textContent =
+          "Your student session is saved. Please check your internet connection and tap Retry.";
+        startupActions.classList.remove("hidden");
+        startupActions.style.display = "flex";
+        return;
+      }
+
+      showLoginForm();
+    }
+
+    document.getElementById("startup-retry-btn")?.addEventListener("click", () => {
+      checkSavedSessionOnLaunch();
+    });
+    document.getElementById("startup-logout-btn")?.addEventListener("click", () => {
+      logoutUser("./login.html?role=student", { skipConfirm: false });
+    });
+
+    checkSavedSessionOnLaunch();
+
+    const statusBadge = document.getElementById("api-status-badge");
+    const feedback = document.getElementById("login-feedback");
+    const teacherFields = document.getElementById("teacher-fields");
+    const studentFields = document.getElementById("student-fields");
+    const classSelect = document.getElementById("student-class");
+    const divisionSelect = document.getElementById("student-division");
+    const submitBtn = document.getElementById("login-submit-btn");
+    const roleTabs = document.querySelectorAll(".role-tab");
+
+    const params = new URLSearchParams(window.location.search);
+    let activeRole = params.get("role") === "student" ? "student" : "teacher";
+    let allDivisions = [];
+
+    function setRole(role) {
+      activeRole = role;
+      roleTabs.forEach((t) => {
+        const isActive = t.dataset.role === role;
+        t.classList.toggle("active", isActive);
+        t.setAttribute("aria-selected", String(isActive));
+      });
+      teacherFields.classList.toggle("hidden", role !== "teacher");
+      studentFields.classList.toggle("hidden", role !== "student");
+      hideAlert(feedback);
+    }
+
+    setRole(activeRole);
+
+    roleTabs.forEach((tab) => {
+      tab.addEventListener("click", () => setRole(tab.dataset.role));
+    });
+
+    function renderDivisionsForClass() {
+      const selectedClassId = Number(classSelect.value);
+      if (!selectedClassId) {
+        divisionSelect.innerHTML = '<option value="">Select class first</option>';
+        return;
+      }
+      const matching = allDivisions.filter((d) => d.school_class_id === selectedClassId);
+      divisionSelect.innerHTML = '<option value="">Select division...</option>' +
+        matching.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join("");
+    }
+
+    classSelect.addEventListener("change", renderDivisionsForClass);
+
+    async function loadLoginOptions() {
+      try {
+        const res = await apiRequest("/auth/login-options/");
+        const classes = res.data?.classes || [];
+        allDivisions = res.data?.divisions || [];
+        classSelect.innerHTML = '<option value="">Select class...</option>' +
+          classes.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+        renderDivisionsForClass();
+      } catch {
+        classSelect.innerHTML = '<option value="">Unable to load classes</option>';
+      }
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      hideAlert(feedback);
+      const password = document.getElementById("login-password").value;
+
+      if (!password) {
+        showAlert(feedback, "Please enter your password.", "error");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
+
+      try {
+        if (activeRole === "teacher") {
+          const username = document.getElementById("teacher-username").value.trim();
+          if (!username) {
+            throw new Error("Please enter your teacher username or email.");
+          }
+          await loginTeacher({ username, password });
+          window.location.href = "../teacher/select-class.html";
+        } else {
+          const class_id = classSelect.value;
+          const division_id = divisionSelect.value;
+          const register_number = document.getElementById("student-regno").value.trim();
+          if (!class_id || !division_id || !register_number) {
+            throw new Error("Please select class, division, and enter your register number.");
+          }
+          const data = await loginStudent({ class_id, division_id, register_number, password });
+          if (data.must_change_password) {
+            window.location.href = "./change-password.html";
+          } else {
+            window.location.href = "../student/dashboard.html";
+          }
+        }
+      } catch (err) {
+        showAlert(feedback, err.message || "Sign in failed.", "error");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign In";
+      }
+    });
+
+    checkApiHealth()
+      .then((res) => {
+        if (res?.success && res?.data?.status === "ok") {
+          statusBadge.className = "badge badge-success";
+          statusBadge.textContent = "API Connected";
+        } else {
+          statusBadge.className = "badge badge-warning";
+          statusBadge.textContent = "API Degraded";
+        }
+      })
+      .catch(() => {
+        statusBadge.className = "badge badge-danger";
+        statusBadge.textContent = "API Offline";
+      });
+
+    loadLoginOptions();
+  </script>
+</body>
+</html>

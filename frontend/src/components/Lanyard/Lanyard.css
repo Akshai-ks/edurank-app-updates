@@ -1,0 +1,40 @@
+.lanyard {
+  position: relative;
+  width: 100%;
+  height: 440px;
+  min-height: 350px;
+  overflow: hidden;
+  background: transparent;
+  touch-action: pan-y;
+}
+
+.lanyard-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.student-lanyard {
+  width: 100%;
+  height: 440px;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+}
+
+@media (max-width: 768px) {
+  .student-lanyard,
+  .lanyard {
+    height: 360px;
+    min-height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lanyard,
+  .student-lanyard {
+    scroll-behavior: auto;
+  }
+}

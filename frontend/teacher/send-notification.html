@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Send Notification — Teacher Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
+</head>
+<body class="t-body">
+  <header id="t-topbar"></header>
+
+  <main class="t-container">
+    <a id="back-link" href="./class-home.html" style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85rem;font-weight:600;color:var(--t-navy-800);text-decoration:none;margin-bottom:0.45rem;">← Back to Class Home</a>
+    <h1 id="page-title" class="t-heading">Send Notification</h1>
+    <p id="page-sub" class="t-sub">Send a notice to all students in this class and division or to an individual student.</p>
+
+    <div id="notif-alert" class="alert hidden" role="status"></div>
+
+    <div class="grid-2" style="align-items:start;">
+      <!-- Send Notification Form -->
+      <section class="card">
+        <h2 style="margin-bottom:0.85rem;color:var(--t-navy-900);">Compose Notification</h2>
+        <form id="send-notif-form">
+          <div class="form-group">
+            <label class="form-label" for="notif-title">Notification Title *</label>
+            <input class="form-control" id="notif-title" type="text" maxlength="200" placeholder="e.g. Lab Practical Schedule" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="notif-message">Notification Message *</label>
+            <textarea class="form-control" id="notif-message" rows="4" placeholder="Write clear instructions or announcement for students..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Recipient Selection *</label>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                <input type="radio" name="recipient_mode" value="division" checked />
+                <span>All students in <strong id="div-label">this class &amp; division</strong></span>
+              </label>
+              <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                <input type="radio" name="recipient_mode" value="student" />
+                <span>Individual student</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group hidden" id="student-select-wrap">
+            <label class="form-label" for="notif-student">Select Student *</label>
+            <select class="form-control" id="notif-student">
+              <option value="">Choose a student…</option>
+            </select>
+          </div>
+
+          <button type="submit" id="send-notif-btn" class="btn btn-navy">Send Notification</button>
+        </form>
+      </section>
+
+      <!-- Sent Notification History -->
+      <section class="card">
+        <div class="card-header">
+          <h2 style="margin:0;color:var(--t-navy-900);">Sent Notification History</h2>
+        </div>
+        <div id="history-empty" class="empty-state hidden">No notifications sent to this class yet.</div>
+        <div id="history-list" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { apiRequest } from "../js/api.js";
+    import { getSelectedClass, renderTeacherTopbar, requireTeacherAuth } from "../js/teacher.js";
+    import { escapeHtml, hideAlert, showAlert } from "../js/ui.js";
+
+    if (!requireTeacherAuth()) throw new Error("Redirecting");
+    const ctx = getSelectedClass();
+    renderTeacherTopbar({ classContext: ctx });
+
+    document.getElementById("back-link").href = `./class-home.html?class_id=${ctx.classId}&division_id=${ctx.divisionId}`;
+
+    const alertEl = document.getElementById("notif-alert");
+    const form = document.getElementById("send-notif-form");
+    const sendBtn = document.getElementById("send-notif-btn");
+    const studentWrap = document.getElementById("student-select-wrap");
+    const studentSelect = document.getElementById("notif-student");
+    const historyEmpty = document.getElementById("history-empty");
+    const historyList = document.getElementById("history-list");
+
+    let activeYearId = null;
+
+    document.querySelectorAll('input[name="recipient_mode"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        const isIndividual = radio.value === "student" && radio.checked;
+        studentWrap.classList.toggle("hidden", !isIndividual);
+        studentSelect.required = isIndividual;
+      });
+    });
+
+    function formatDateTime(iso) {
+      if (!iso) return "";
+      try {
+        return new Date(iso).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      } catch {
+        return iso;
+      }
+    }
+
+    async function loadStudents() {
+      const params = new URLSearchParams({
+        school_class: String(ctx.classId),
+        division: String(ctx.divisionId),
+        page_size: "100",
+      });
+      if (activeYearId) params.set("academic_year", String(activeYearId));
+      const res = await apiRequest(`/students/?${params.toString()}`);
+      const rows = res.data || [];
+      studentSelect.innerHTML =
+        '<option value="">Choose a student…</option>' +
+        rows
+          .map(
+            (s) =>
+              `<option value="${s.id}">${escapeHtml(s.register_number)} — ${escapeHtml(s.full_name)}</option>`
+          )
+          .join("");
+    }
+
+    async function loadHistory() {
+      const res = await apiRequest(
+        `/notifications/?school_class=${encodeURIComponent(ctx.classId)}&division=${encodeURIComponent(ctx.divisionId)}`
+      );
+      const items = res.data || [];
+      if (!items.length) {
+        historyEmpty.classList.remove("hidden");
+        historyList.innerHTML = "";
+        return;
+      }
+      historyEmpty.classList.add("hidden");
+      historyList.innerHTML = items
+        .map((n) => {
+          const scope =
+            n.target_type === "student"
+              ? `Student: ${escapeHtml(n.target_student_regno || "")}`
+              : `All students (${escapeHtml(n.target_class_name || "")} ${escapeHtml(n.target_division_name || "")})`;
+          return `
+            <div style="padding:0.85rem;border:1px solid var(--t-border);border-radius:10px;background:#f8fafc;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+                <strong style="color:var(--t-navy-900);">${escapeHtml(n.title)}</strong>
+                <span class="badge badge-neutral">${n.recipients_count ?? 0} recipient(s)</span>
+              </div>
+              <p style="margin:0.35rem 0;font-size:0.88rem;color:#334155;">${escapeHtml(n.message)}</p>
+              <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--t-muted);">
+                <span>${scope}</span>
+                <span>${escapeHtml(formatDateTime(n.created_at))}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function initPage() {
+      const res = await apiRequest(`/teacher/class-dashboard/?school_class=${ctx.classId}&division=${ctx.divisionId}`);
+      const d = res.data;
+      activeYearId = d.active_academic_year?.id || null;
+      const label = `${d.school_class.name} ${d.division.name}`;
+      document.getElementById("page-title").textContent = `${label} — Send Notification`;
+      document.getElementById("div-label").textContent = label;
+      await Promise.all([loadStudents(), loadHistory()]);
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert(alertEl);
+
+      const title = document.getElementById("notif-title").value.trim();
+      const message = document.getElementById("notif-message").value.trim();
+      const mode = document.querySelector('input[name="recipient_mode"]:checked')?.value || "division";
+
+      if (!title || !message) {
+        showAlert(alertEl, "Notification Title and Message are required.", "error");
+        return;
+      }
+
+      const payload = {
+        title,
+        message,
+        target_type: mode,
+        notification_type: "announcement",
+      };
+
+      if (mode === "division") {
+        payload.target_class = ctx.classId;
+        payload.target_division = ctx.divisionId;
+      } else {
+        const studentId = Number(studentSelect.value);
+        if (!studentId) {
+          showAlert(alertEl, "Please select a student.", "error");
+          return;
+        }
+        payload.target_student = studentId;
+      }
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending…";
+      try {
+        const res = await apiRequest("/notifications/", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        showAlert(alertEl, res.message || "Notification sent successfully.", "success");
+        form.reset();
+        studentWrap.classList.add("hidden");
+        await loadHistory();
+      } catch (err) {
+        showAlert(alertEl, err.message || "Failed to send notification.", "error");
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send Notification";
+      }
+    });
+
+    initPage().catch((err) => showAlert(alertEl, err.message, "error"));
+  </script>
+</body>
+</html>

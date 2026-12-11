@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Home — Teacher Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
+</head>
+<body class="t-body">
+  <header id="t-topbar"></header>
+
+  <main class="t-container">
+    <div id="home-alert" class="alert hidden" role="status"></div>
+
+    <h1 id="class-title" class="t-heading">Loading...</h1>
+    <p id="class-sub" class="t-sub"></p>
+
+    <section class="t-home-grid" aria-label="Class Functions">
+      <a id="opt-student-entry" href="#" class="t-action-card">
+        <span class="t-action-num" aria-hidden="true">1</span>
+        <h2>Student Entry</h2>
+        <p>Add students manually or upload via Excel for this class and division.</p>
+      </a>
+
+      <a id="opt-mark-entry" href="#" class="t-action-card">
+        <span class="t-action-num" aria-hidden="true">2</span>
+        <h2>Mark Entry</h2>
+        <p>Enter marks manually or upload via Excel for examinations and subjects.</p>
+      </a>
+
+      <a id="opt-view-students" href="#" class="t-action-card">
+        <span class="t-action-num" aria-hidden="true">3</span>
+        <h2>View Students</h2>
+        <p>View, edit, or delete students in this class and division.</p>
+      </a>
+
+      <a id="opt-send-notification" href="#" class="t-action-card">
+        <span class="t-action-num" aria-hidden="true">4</span>
+        <h2>Send Notification</h2>
+        <p>Send announcements to all students in this class or an individual student.</p>
+      </a>
+
+      <a id="opt-change-class" href="./select-class.html" class="t-action-card">
+        <span class="t-action-num" aria-hidden="true">5</span>
+        <h2>Change Class / Division</h2>
+        <p>Return to the Class &amp; Division selection screen.</p>
+      </a>
+    </section>
+  </main>
+
+  <script type="module">
+    import { apiRequest } from "../js/api.js";
+    import { clearSelectedClass, getSelectedClass, renderTeacherTopbar, requireTeacherAuth } from "../js/teacher.js";
+    import { showAlert } from "../js/ui.js";
+
+    if (!requireTeacherAuth()) throw new Error("Redirecting");
+    const ctx = getSelectedClass();
+    renderTeacherTopbar({ classContext: ctx });
+
+    if (ctx) {
+      const q = `class_id=${ctx.classId}&division_id=${ctx.divisionId}`;
+      document.getElementById("opt-student-entry").href = `./student-entry.html?${q}`;
+      document.getElementById("opt-mark-entry").href = `./mark-entry.html?${q}`;
+      document.getElementById("opt-view-students").href = `./view-students.html?${q}`;
+      document.getElementById("opt-send-notification").href = `./send-notification.html?${q}`;
+      document.getElementById("opt-change-class").addEventListener("click", clearSelectedClass);
+
+      apiRequest(`/teacher/class-dashboard/?school_class=${ctx.classId}&division=${ctx.divisionId}`)
+        .then((res) => {
+          const d = res.data;
+          document.getElementById("class-title").textContent = `${d.school_class.name} ${d.division.name}`;
+          document.getElementById("class-sub").textContent = d.active_academic_year
+            ? `Academic Year: ${d.active_academic_year.name} · ${d.student_count} Student(s)`
+            : `${d.student_count} Student(s)`;
+        })
+        .catch((err) => showAlert(document.getElementById("home-alert"), err.message, "error"));
+    }
+  </script>
+</body>
+</html>

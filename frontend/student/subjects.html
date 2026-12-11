@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>My Subjects — Student Portal</title>
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/bottom-nav.css?v=20261207k" />
+  <style>
+    .subjects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 1rem;
+    }
+
+    .subject-name-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: #F3F6FA;
+      border: 1px solid #BFC9D5;
+      box-shadow: 0 4px 14px rgba(16, 44, 84, 0.05);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .subject-name-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(16, 44, 84, 0.09);
+    }
+
+    .subject-icon-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #102C54 0%, #245B91 100%);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .subject-card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #102C54;
+      line-height: 1.3;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-header"></header>
+      <main class="app-content">
+        <div id="subjects-alert" class="alert hidden" role="status"></div>
+
+        <section class="card" style="max-width: 820px; margin: 0 auto 1.25rem;">
+          <div class="card-header">
+            <div>
+              <h2 style="margin: 0;">My Subjects</h2>
+              <p class="text-xs text-muted" style="margin: 0.25rem 0 0;">
+                Subjects selected for your course.
+              </p>
+            </div>
+          </div>
+
+          <div id="subjects-container" style="margin-top: 0.5rem;">
+            <p class="text-muted">Loading your subjects...</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAppShell } from "../js/components/navigation.js?v=20261207k";
+    import { apiRequest } from "../js/api.js";
+    import { requireAuth } from "../js/auth.js";
+    import { escapeHtml, showAlert } from "../js/ui.js";
+
+    const auth = requireAuth("student", "..");
+    if (auth) {
+      initAppShell({ role: "student", activeKey: "subjects", pageTitle: "My Subjects" });
+      loadSelectedSubjects();
+    }
+
+    async function loadSelectedSubjects() {
+      const container = document.getElementById("subjects-container");
+      const alertEl = document.getElementById("subjects-alert");
+
+      try {
+        const res = await apiRequest("/results/my-subjects/");
+        const exams = Array.isArray(res?.data) ? res.data : [];
+
+        // Collect unique subject names selected by this student
+        const uniqueSubjects = new Map();
+        exams.forEach((ex) => {
+          (ex.subjects || []).forEach((s) => {
+            const key = s.subject_id || s.subject_name;
+            if (!uniqueSubjects.has(key) && s.subject_name) {
+              uniqueSubjects.set(key, s.subject_name);
+            }
+          });
+        });
+
+        const subjectNames = Array.from(uniqueSubjects.values());
+        if (!subjectNames.length) {
+          container.innerHTML = `
+            <div class="alert alert-info">
+              No subjects are available for your account yet.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="subjects-grid">
+            ${subjectNames
+            .map(
+              (name) => `
+              <div class="subject-name-card">
+                <span class="subject-icon-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                  </svg>
+                </span>
+                <h3 class="subject-card-title">${escapeHtml(name)}</h3>
+              </div>
+            `
+            )
+            .join("")}
+          </div>
+        `;
+      } catch (err) {
+        if (err?.isAuthExpired) {
+          window.location.href = "../common/login.html?role=student";
+          return;
+        }
+        showAlert(alertEl, err.message || "Unable to load your subjects right now.", "danger");
+        container.innerHTML = "";
+      }
+    }
+  </script>
+</body>
+
+</html>

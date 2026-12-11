@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Calendar — Student Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/design-system.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/edurank-student.css?v=20261207j" />
+  <link rel="stylesheet" href="../css/bottom-nav.css?v=20261207j" />
+</head>
+
+<body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-header"></header>
+      <main class="app-content">
+        <section style="max-width: 460px; margin: 0.75rem auto 1.5rem;">
+          <!-- Cute Mini Desk Calendar (Single Calendar) -->
+          <div class="er-cal-card" aria-label="Student Calendar">
+            <div class="er-cal-clip" aria-hidden="true">
+              <span class="er-cal-pink-dot"></span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+              <span class="er-cal-pink-dot"></span>
+            </div>
+
+            <div class="er-cal-head">
+              <button type="button" id="cal-prev-btn" class="er-cal-nav-btn" aria-label="Previous month">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+
+              <div class="er-cal-title-wrap">
+                <div class="er-cal-month-row">
+                  <span class="er-cal-sparkle" aria-hidden="true">&#10022;</span>
+                  <h2 class="er-cal-month" id="cal-month-label">--</h2>
+                  <span class="er-cal-sparkle" aria-hidden="true">&#10022;</span>
+                </div>
+                <div class="er-cal-year" id="cal-year-label">----</div>
+              </div>
+
+              <button type="button" id="cal-next-btn" class="er-cal-nav-btn" aria-label="Next month">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="er-cal-weekdays" aria-hidden="true">
+              <div class="er-cal-weekday">S</div>
+              <div class="er-cal-weekday">M</div>
+              <div class="er-cal-weekday">T</div>
+              <div class="er-cal-weekday">W</div>
+              <div class="er-cal-weekday">T</div>
+              <div class="er-cal-weekday">F</div>
+              <div class="er-cal-weekday">S</div>
+            </div>
+            <div class="er-cal-days" id="cal-days-grid"></div>
+
+            <div class="er-cal-footer">
+              <span>Make today lovely</span>
+              <span aria-hidden="true">&#10024;</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAppShell } from "../js/components/navigation.js?v=20261207k";
+    import { requireAuth } from "../js/auth.js";
+    import { getKolkataDateString } from "../js/components/DailyMotivation.js";
+
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const auth = requireAuth("student", "..");
+    if (auth) {
+      initAppShell({ role: "student", activeKey: "calendar", pageTitle: "Calendar" });
+      initCuteCalendar();
+    }
+
+    function initCuteCalendar() {
+      const [todayYear, todayMonth, todayDay] = getKolkataDateString().split("-").map(Number);
+      let viewYear = todayYear;
+      let viewMonth = todayMonth - 1;
+      let selectedDateKey = null;
+
+      const monthLabel = document.getElementById("cal-month-label");
+      const yearLabel = document.getElementById("cal-year-label");
+      const daysGrid = document.getElementById("cal-days-grid");
+
+      const renderMonth = () => {
+        monthLabel.textContent = MONTH_NAMES[viewMonth];
+        yearLabel.textContent = String(viewYear);
+        const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+        const cells = [];
+        for (let i = 0; i < firstWeekday; i += 1) {
+          cells.push(`<div class="er-cal-cell er-cal-cell--empty" aria-hidden="true"></div>`);
+        }
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const dateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const isToday =
+            viewYear === todayYear &&
+            viewMonth === todayMonth - 1 &&
+            day === todayDay;
+          const isSelected = selectedDateKey === dateKey;
+          const delay = Math.min(220, day * 6);
+          const classes = [
+            "er-cal-cell",
+            isToday ? "er-cal-cell--today" : "",
+            isSelected ? "er-cal-cell--selected" : "",
+          ].filter(Boolean).join(" ");
+          cells.push(
+            `<button type="button" class="${classes}" data-date="${dateKey}" style="animation-delay:${delay}ms"${isToday ? ' aria-current="date"' : ""} aria-pressed="${isSelected}">${day}</button>`
+          );
+        }
+        daysGrid.innerHTML = cells.join("");
+      };
+
+      daysGrid?.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-date]");
+        if (!btn) return;
+        const clicked = btn.dataset.date;
+        selectedDateKey = selectedDateKey === clicked ? null : clicked;
+        renderMonth();
+      });
+
+      document.getElementById("cal-prev-btn")?.addEventListener("click", () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) {
+          viewMonth = 11;
+          viewYear -= 1;
+        }
+        renderMonth();
+      });
+
+      document.getElementById("cal-next-btn")?.addEventListener("click", () => {
+        viewMonth += 1;
+        if (viewMonth > 11) {
+          viewMonth = 0;
+          viewYear += 1;
+        }
+        renderMonth();
+      });
+
+      renderMonth();
+    }
+  </script>
+</body>
+
+</html>

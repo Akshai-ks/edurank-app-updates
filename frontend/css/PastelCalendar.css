@@ -1,0 +1,228 @@
+/* EduRank — Pastel Glassmorphism Calendar (Android + Laptop Responsive) */
+
+.pc-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 1.25rem;
+  background: linear-gradient(
+    145deg,
+    rgba(245, 240, 255, 0.92) 0%,
+    rgba(255, 242, 248, 0.9) 48%,
+    rgba(236, 246, 255, 0.92) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(216, 180, 254, 0.55);
+  box-shadow: 0 14px 34px rgba(148, 163, 184, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #312e81;
+}
+
+.pc-deco-star {
+  position: absolute;
+  pointer-events: none;
+  color: #f472b6;
+  opacity: 0.45;
+  animation: pc-twinkle 3.5s ease-in-out infinite;
+}
+
+.pc-deco-star.s1 { top: 10px; right: 14px; color: #a78bfa; }
+.pc-deco-star.s2 { bottom: 14px; left: 14px; color: #60a5fa; animation-delay: 1.2s; }
+
+@keyframes pc-twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.4; }
+  50% { transform: scale(1.2) rotate(12deg); opacity: 0.75; }
+}
+
+.pc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.pc-month-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #3730a3;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pc-nav-group {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.pc-nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(196, 181, 253, 0.7);
+  background: rgba(255, 255, 255, 0.78);
+  color: #4338ca;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.pc-nav-btn:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.pc-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6366f1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.pc-grid.is-animating {
+  animation: pc-month-fade 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pc-month-fade {
+  from { opacity: 0.35; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pc-day {
+  position: relative;
+  min-height: 38px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.62);
+  color: #1e1b4b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  transition: transform 0.14s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pc-day:hover {
+  background: rgba(255, 255, 255, 0.95);
+  transform: scale(1.04);
+}
+
+.pc-day.is-empty {
+  background: transparent;
+  cursor: default;
+  pointer-events: none;
+}
+
+.pc-day.is-today {
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fbcfe8 0%, #ddd6fe 50%, #bae6fd 100%);
+  color: #312e81;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgba(167, 139, 250, 0.55);
+}
+
+.pc-day.is-selected {
+  border-color: #8b5cf6;
+  background: linear-gradient(135deg, #c4b5fd 0%, #f9a8d4 100%);
+  color: #ffffff;
+  font-weight: 800;
+  animation: pc-select-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pc-select-pop {
+  0% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+.pc-event-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ec4899;
+  margin-top: 2px;
+}
+
+.pc-day.is-selected .pc-event-dot {
+  background: #ffffff;
+}
+
+.pc-events-panel {
+  margin-top: 0.95rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(255, 253, 247, 0.85);
+  border: 1px solid rgba(216, 180, 254, 0.45);
+}
+
+.pc-events-date {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #4f46e5;
+  margin-bottom: 0.4rem;
+}
+
+.pc-event-item {
+  font-size: 0.82rem;
+  color: #334155;
+  padding: 0.3rem 0;
+  border-top: 1px dashed rgba(203, 213, 225, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pc-event-item:first-of-type {
+  border-top: none;
+}
+
+.pc-event-badge {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ec4899;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .pc-card {
+    padding: 1rem;
+  }
+  .pc-day {
+    min-height: 42px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-deco-star,
+  .pc-grid.is-animating,
+  .pc-day.is-selected {
+    animation: none !important;
+  }
+  .pc-day,
+  .pc-nav-btn {
+    transition: none !important;
+  }
+}

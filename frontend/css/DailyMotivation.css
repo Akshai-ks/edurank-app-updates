@@ -1,0 +1,142 @@
+/* EduRank — Daily Motivation Featured Card (Android + Laptop Responsive) */
+
+.dm-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.35rem;
+  background: linear-gradient(145deg, #08162b 0%, #0d213f 60%, #13294b 100%);
+  border: 1px solid rgba(230, 199, 122, 0.36);
+  box-shadow: 0 14px 34px rgba(8, 22, 43, 0.22);
+  color: #f8fafc;
+  opacity: 0;
+  transform: translateY(12px);
+  animation: dm-card-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dm-card-enter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Subtle slow-moving ambient champagne glow */
+.dm-glow {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(230, 199, 122, 0.16) 0%, transparent 70%);
+  top: -80px;
+  right: -60px;
+  pointer-events: none;
+  animation: dm-glow-drift 9s ease-in-out infinite alternate;
+}
+
+@keyframes dm-glow-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-45px, 28px) scale(1.12); }
+}
+
+.dm-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.dm-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(230, 199, 122, 0.14);
+  border: 1px solid rgba(230, 199, 122, 0.45);
+  color: #e6c77a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dm-sparkle {
+  display: inline-flex;
+  color: #e6c77a;
+  animation: dm-sparkle-pulse 2.4s ease-in-out 2;
+}
+
+@keyframes dm-sparkle-pulse {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+  50% { transform: scale(1.18) rotate(10deg); opacity: 1; }
+}
+
+.dm-date {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.dm-quote {
+  position: relative;
+  z-index: 2;
+  margin: 0 0 0.85rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.08rem, 2vw, 1.38rem);
+  line-height: 1.55;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.dm-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: dm-word-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dm-word-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dm-author {
+  position: relative;
+  z-index: 2;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #e6c77a;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: dm-word-in 0.45s ease forwards;
+}
+
+@media (max-width: 640px) {
+  .dm-card {
+    padding: 1.25rem 1.1rem;
+    text-align: center;
+  }
+  .dm-head {
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-card,
+  .dm-glow,
+  .dm-sparkle,
+  .dm-word,
+  .dm-author {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
