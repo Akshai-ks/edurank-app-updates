@@ -1,0 +1,115 @@
+name: Build EduRank Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Live HTTPS Django API base URL (e.g. https://your-service.onrender.com/api)"
+        required: false
+        type: string
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve and validate production API URL
+        id: api_cfg
+        env:
+          INPUT_URL: ${{ inputs.api_base_url }}
+          VAR_URL: ${{ vars.EDURANK_API_BASE }}
+        run: |
+          API_URL="${INPUT_URL:-$VAR_URL}"
+          API_URL="${API_URL%/}"
+          if [ -z "$API_URL" ]; then
+            echo "::error::Production API URL is missing. Pass api_base_url when running the workflow or set repository variable EDURANK_API_BASE (e.g. https://your-service.onrender.com/api)."
+            exit 1
+          fi
+          case "$API_URL" in
+            https://*) ;;
+            *)
+              echo "::error::Production API URL must use https:// (got: $API_URL)."
+              exit 1
+              ;;
+          esac
+          if echo "$API_URL" | grep -qiE 'localhost|127\.0\.0\.1'; then
+            echo "::error::Production API URL must not reference localhost or 127.0.0.1."
+            exit 1
+          fi
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Verify production backend health
+        run: |
+          HEALTH_URL="${{ steps.api_cfg.outputs.api_url }}/health/"
+          echo "Checking $HEALTH_URL"
+          HTTP_CODE=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 45 "$HEALTH_URL" || true)
+          cat /tmp/health.json || true
+          echo ""
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Backend health check failed with HTTP $HTTP_CODE at $HEALTH_URL. Fix Render deployment before building production APK."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Node dependencies
+        run: npm ci || npm install
+
+      - name: Inject production API base URL into frontend config
+        env:
+          API_URL: ${{ steps.api_cfg.outputs.api_url }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          cfg = Path("frontend/js/config.js")
+          text = cfg.read_text(encoding="utf-8")
+          api_url = os.environ["API_URL"]
+          new_text, count = re.subn(
+              r'export const PRODUCTION_API_BASE = ".*?";',
+              f'export const PRODUCTION_API_BASE = "{api_url}";',
+              text,
+              count=1,
+          )
+          if count != 1:
+              raise RuntimeError("Could not update PRODUCTION_API_BASE in frontend/js/config.js")
+          cfg.write_text(new_text, encoding="utf-8")
+          print("Updated PRODUCTION_API_BASE in frontend/js/config.js")
+          PY
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build Android Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/EduRank-debug.apk
+          ls -lh release-apk/EduRank-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EduRank-Android-APK
+          path: release-apk/EduRank-debug.apk
+          if-no-files-found: error

@@ -5,6 +5,8 @@
  * window.SRMS_API_BASE / <meta name="srms-api-base" content="...">.
  */
 
+// Placeholder for production HTTPS API base URL (e.g. "https://your-service.onrender.com/api").
+// Injected automatically during GitHub Actions APK builds via EDURANK_API_BASE / api_base_url.
 export const PRODUCTION_API_BASE = "";
 
 export function resolveApiBaseUrl() {

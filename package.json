@@ -1,5 +1,10 @@
 {
   "devDependencies": {
     "supabase": "^3.6.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4"
   }
 }

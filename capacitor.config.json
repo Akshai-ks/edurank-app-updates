@@ -1,0 +1,11 @@
+{
+  "appId": "com.vivekodayam.edurank",
+  "appName": "EduRank",
+  "webDir": "frontend",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

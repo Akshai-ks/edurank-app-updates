@@ -33,3 +33,12 @@ node_modules/
 *.keystore
 *.p12
 *.pfx
+
+# Android Gradle build outputs & local SDK config
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+release-apk/
