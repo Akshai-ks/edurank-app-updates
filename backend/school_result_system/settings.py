@@ -199,28 +199,38 @@ SIMPLE_JWT = {
     "USER_ID_CLAIM": "user_id",
 }
 
-# CORS configuration for separated frontend
+# CORS configuration for separated frontend and Capacitor Android WebView
+def _normalize_origin(raw):
+    return raw.strip().strip('"').strip("'").rstrip("/")
+
+
 CORS_ALLOW_CREDENTIALS = True
-_env_cors_origins = [
-    o.strip()
-    for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
-    if o.strip()
+_capacitor_cors_origins = [
+    "https://localhost",
+    "http://localhost",
+    "capacitor://localhost",
 ]
-if _env_cors_origins:
-    CORS_ALLOWED_ORIGINS = _env_cors_origins
-elif DEBUG:
+_env_cors_origins = [
+    _normalize_origin(o)
+    for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if _normalize_origin(o)
+]
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys([*_env_cors_origins, *_capacitor_cors_origins]))
+if DEBUG:
     CORS_ALLOWED_ORIGIN_REGEXES = [
         r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     ]
 
 CSRF_TRUSTED_ORIGINS = [
-    o.strip()
+    _normalize_origin(o)
     for o in os.getenv(
         "CSRF_TRUSTED_ORIGINS",
         "http://127.0.0.1:5500,http://localhost:5500,http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:3000,http://localhost:3000",
     ).split(",")
-    if o.strip()
+    if _normalize_origin(o)
 ]
+if "https://localhost" not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append("https://localhost")
 if _render_hostname:
     _render_origin = f"https://{_render_hostname}"
     if _render_origin not in CSRF_TRUSTED_ORIGINS:
