@@ -54,8 +54,30 @@ def build_marks_template_workbook(*, examination, division, exam_subject=None):
     }
 
     wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Marks"
+
+    # Sheet 1: Instructions
+    ws_info = wb.active
+    ws_info.title = "Instructions"
+    ws_info.cell(row=1, column=1, value=f"{SCHOOL_NAME} — Marks Entry Instructions").font = Font(bold=True, size=13)
+    instructions = [
+        ("Class / Division", f"{examination.school_class.name} — Division {division.name}"),
+        ("Examination", f"{examination.name} ({examination.academic_year.name})"),
+        ("1. Marks Sheet", "Enter obtained marks in the 'Marks' sheet for each student and subject column."),
+        ("2. Absent Entry", "Type ABSENT (or AB) for students who were absent for a subject."),
+        ("3. Register Numbers", "Do not modify Register Number or Student Name columns."),
+        ("4. Maximum Marks", "Maximum marks are defined on the 'Subject Setup' sheet and row 4 of 'Marks'."),
+        ("5. Blank Cells", "Leave a cell blank if the student did not appear or marks are not yet available."),
+    ]
+    for idx, (label, desc) in enumerate(instructions, start=3):
+        c1 = ws_info.cell(row=idx, column=1, value=label)
+        c1.font = Font(bold=True)
+        ws_info.cell(row=idx, column=2, value=desc)
+    ws_info.column_dimensions["A"].width = 24
+    ws_info.column_dimensions["B"].width = 78
+
+    # Sheet 2: Marks (kept as wb.active for backward compatibility with existing callers/tests)
+    ws = wb.create_sheet(title="Marks")
+    wb.active = 1
 
     # Metadata rows
     ws.cell(row=1, column=1, value=f"School: {SCHOOL_NAME}").font = Font(bold=True, size=12)
@@ -125,6 +147,28 @@ def build_marks_template_workbook(*, examination, division, exam_subject=None):
                     val = int(num) if num == num.to_integral_value() else float(num)
                 ws.cell(row=row_idx, column=col_offset, value=val if val != "" else None)
 
+    # Sheet 3: Subject Setup
+    ws_setup = wb.create_sheet(title="Subject Setup")
+    setup_headers = ["Subject Name", "Subject Code", "Maximum Marks"]
+    for col_idx, h in enumerate(setup_headers, start=1):
+        cell = ws_setup.cell(row=1, column=col_idx, value=h)
+        cell.fill = header_fill
+        cell.font = header_font
+        ws_setup.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = 26
+
+    if exam_subjects:
+        for r_idx, es in enumerate(exam_subjects, start=2):
+            subj = es.class_subject.subject
+            max_val = float(es.max_marks) if es.max_marks != es.max_marks.to_integral_value() else int(es.max_marks)
+            ws_setup.cell(row=r_idx, column=1, value=subj.name)
+            ws_setup.cell(row=r_idx, column=2, value=subj.code)
+            ws_setup.cell(row=r_idx, column=3, value=max_val)
+    else:
+        for r_idx, (s_name, s_code) in enumerate([("English", "ENG"), ("Mathematics", "MAT")], start=2):
+            ws_setup.cell(row=r_idx, column=1, value=s_name)
+            ws_setup.cell(row=r_idx, column=2, value=s_code)
+            ws_setup.cell(row=r_idx, column=3, value=100)
+
     buffer = BytesIO()
     wb.save(buffer)
     buffer.seek(0)
@@ -179,10 +223,37 @@ def validate_and_parse_marks_excel(
     except Exception as exc:
         raise ValueError(f"Unable to read Excel file: {exc}") from exc
 
-    ws = wb.active
+    ws = wb["Marks"] if "Marks" in wb.sheetnames else wb.active
     all_rows = list(ws.iter_rows(values_only=True))
     if not all_rows:
         raise ValueError("The uploaded Excel file is empty.")
+
+    # Read optional 'Subject Setup' sheet for explicit maximum marks overrides
+    setup_max_by_key = {}
+    if "Subject Setup" in wb.sheetnames:
+        setup_rows = list(wb["Subject Setup"].iter_rows(values_only=True))
+        if setup_rows:
+            s_hdr = [str(c or "").strip().lower() for c in setup_rows[0]]
+            if "subject name" in s_hdr and "maximum marks" in s_hdr:
+                sn_idx = s_hdr.index("subject name")
+                sc_idx = s_hdr.index("subject code") if "subject code" in s_hdr else None
+                mm_idx = s_hdr.index("maximum marks")
+                for s_row in setup_rows[1:]:
+                    if not s_row or len(s_row) <= mm_idx:
+                        continue
+                    s_name = str(s_row[sn_idx] or "").strip().lower()
+                    s_code = str(s_row[sc_idx] or "").strip().lower() if (sc_idx is not None and len(s_row) > sc_idx) else ""
+                    raw_mm = s_row[mm_idx]
+                    if raw_mm is not None and str(raw_mm).strip() != "":
+                        try:
+                            mm_dec = Decimal(str(raw_mm).strip())
+                            if mm_dec.is_finite() and mm_dec > 0:
+                                if s_name:
+                                    setup_max_by_key[s_name] = mm_dec
+                                if s_code:
+                                    setup_max_by_key[s_code] = mm_dec
+                        except (InvalidOperation, ValueError):
+                            pass
 
     # Locate the header row containing 'Register Number' & 'Student Name'
     header_row_idx = None
@@ -235,6 +306,8 @@ def validate_and_parse_marks_excel(
             continue
         row4_val = max_marks_row[col_idx] if (max_marks_row and col_idx < len(max_marks_row)) else None
         subj_name, max_marks = _parse_subject_header(col_title, row4_val=row4_val)
+        if subj_name and subj_name.lower() in setup_max_by_key:
+            max_marks = setup_max_by_key[subj_name.lower()]
         if not subj_name:
             raise ValueError(f"Invalid subject column header '{col_title}'.")
         if max_marks <= 0:

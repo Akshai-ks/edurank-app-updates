@@ -100,7 +100,7 @@ WSGI_APPLICATION = "school_result_system.wsgi.application"
 
 # Database
 # Uses PostgreSQL via DATABASE_URL (with SSL) when configured; falls back to SQLite locally.
-_database_url = os.getenv("DATABASE_URL", "").strip()
+_database_url = os.getenv("DATABASE_URL", "").strip().strip('"').strip("'")
 if _database_url:
     DATABASES = {
         "default": dj_database_url.parse(
@@ -110,6 +110,11 @@ if _database_url:
             ssl_require=_database_url.startswith(("postgres://", "postgresql://")),
         )
     }
+    if _database_url.startswith(("postgres://", "postgresql://")):
+        DATABASES["default"].setdefault("OPTIONS", {})
+        DATABASES["default"]["OPTIONS"].setdefault(
+            "connect_timeout", int(os.getenv("DB_CONNECT_TIMEOUT", "10"))
+        )
 else:
     DATABASES = {
         "default": {

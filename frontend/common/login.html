@@ -128,6 +128,7 @@
       logoutUser,
       verifyStudentSession,
     } from "../js/auth.js";
+    import { getAppRoleMode } from "../js/config.js";
     import { escapeHtml, hideAlert, showAlert } from "../js/ui.js";
 
     const startupScreen = document.getElementById("auth-startup-screen");
@@ -211,10 +212,23 @@
     const roleTabs = document.querySelectorAll(".role-tab");
 
     const params = new URLSearchParams(window.location.search);
-    let activeRole = params.get("role") === "student" ? "student" : "teacher";
+    const appRoleMode = getAppRoleMode();
+    let activeRole = appRoleMode || (params.get("role") === "student" ? "student" : "teacher");
     let allDivisions = [];
 
+    if (appRoleMode) {
+      const roleTabsWrap = document.querySelector(".role-tabs");
+      if (roleTabsWrap) roleTabsWrap.classList.add("hidden");
+      const headingEl = document.getElementById("login-heading");
+      if (headingEl) {
+        headingEl.textContent = appRoleMode === "student" ? "EduRank Student Sign In" : "EduRank Teacher Sign In";
+      }
+    }
+
     function setRole(role) {
+      if (appRoleMode && role !== appRoleMode) {
+        role = appRoleMode;
+      }
       activeRole = role;
       roleTabs.forEach((t) => {
         const isActive = t.dataset.role === role;

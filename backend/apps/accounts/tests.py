@@ -1,7 +1,7 @@
 """Tests for Module 03: Teacher and Student authentication, permissions, and password flows."""
 
 from django.contrib.auth.tokens import default_token_generator
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.test import APIClient
@@ -479,11 +479,28 @@ class PersistentStudentJWTAuthTests(TestCase):
         self.assertEqual(self.client.get("/api/students/me/").status_code, 401)
 
     def test_student_photo_upload_validation_isolation_and_persistence(self):
+        import tempfile
         from io import BytesIO
         from django.core.files.uploadedfile import SimpleUploadedFile
         from PIL import Image
         from apps.academics.models import AcademicYear
         from apps.students.services import create_student_record
+
+        with tempfile.TemporaryDirectory() as tmp_media, override_settings(
+            MEDIA_ROOT=tmp_media,
+            MEDIA_URL="/media/",
+            STORAGES={
+                "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+                "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+            },
+        ):
+            return self._run_photo_upload_test(
+                BytesIO, SimpleUploadedFile, Image, AcademicYear, create_student_record
+            )
+
+    def _run_photo_upload_test(
+        self, BytesIO, SimpleUploadedFile, Image, AcademicYear, create_student_record
+    ):
 
         year = AcademicYear.objects.create(
             name="2026-2027", start_date="2026-06-01", end_date="2027-03-31", is_active=True

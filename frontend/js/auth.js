@@ -4,6 +4,7 @@
  */
 
 import { apiRequest } from "./api.js";
+import { getAppRoleMode } from "./config.js";
 import {
   clearAuthState,
   getAuthState,
@@ -24,6 +25,9 @@ function hasAnyToken(auth) {
 }
 
 export async function loginTeacher({ username, password }) {
+  if (getAppRoleMode() === "student") {
+    throw new Error("Teacher login is disabled in EduRank Student. Please use EduRank Teacher.");
+  }
   const res = await apiRequest("/auth/teacher/login/", {
     method: "POST",
     body: JSON.stringify({ username, password }),
@@ -40,6 +44,9 @@ export async function loginTeacher({ username, password }) {
 }
 
 export async function loginStudent({ class_id, division_id, register_number, password }) {
+  if (getAppRoleMode() === "teacher") {
+    throw new Error("Student login is disabled in EduRank Teacher. Please use EduRank Student.");
+  }
   const res = await apiRequest("/auth/student/login/", {
     method: "POST",
     body: JSON.stringify({
@@ -201,6 +208,11 @@ export async function logoutUser(redirectPath = "../common/login.html", options 
 }
 
 export function requireAuth(expectedRole = null, prefix = "..") {
+  const appRole = getAppRoleMode();
+  if (appRole && expectedRole && appRole !== expectedRole) {
+    window.location.href = getPortalHome(appRole, prefix);
+    return null;
+  }
   const auth = getAuthState();
   if (!hasAnyToken(auth)) {
     window.location.href =

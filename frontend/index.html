@@ -27,6 +27,16 @@
   <script>
     (function () {
       try {
+        var uaMatch = (navigator.userAgent || "").match(/EduRankApp\/(student|teacher)/i);
+        var appRole = window.EDURANK_APP_ROLE || (uaMatch ? uaMatch[1].toLowerCase() : null);
+        if (appRole === "teacher") {
+          window.location.replace("./teacher/login.html");
+          return;
+        }
+        if (appRole === "student") {
+          window.location.replace("./common/login.html?role=student");
+          return;
+        }
         var hasNative = Boolean(
           (window.EduRankNativeAuth && window.EduRankNativeAuth.getSession && window.EduRankNativeAuth.getSession()) ||
           (window.AndroidAuthBridge && window.AndroidAuthBridge.getSession && window.AndroidAuthBridge.getSession())

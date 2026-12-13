@@ -47,6 +47,14 @@
         <p>Return to the Class &amp; Division selection screen.</p>
       </a>
     </section>
+
+    <section class="t-card" style="margin-top:1.5rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.75rem;">
+        <h2 style="margin:0;font-size:1.05rem;">Recent Activity Logs</h2>
+        <span class="text-xs text-muted">Latest 10 actions</span>
+      </div>
+      <div id="activity-logs-list" class="text-sm text-muted">Loading recent activity...</div>
+    </section>
   </main>
 
   <script type="module">
@@ -75,6 +83,31 @@
             : `${d.student_count} Student(s)`;
         })
         .catch((err) => showAlert(document.getElementById("home-alert"), err.message, "error"));
+
+      apiRequest("/activity-logs/?limit=10")
+        .then((res) => {
+          const logs = res?.data?.logs || [];
+          const container = document.getElementById("activity-logs-list");
+          if (!logs.length) {
+            container.textContent = "No recent activities recorded.";
+            return;
+          }
+          container.innerHTML = logs
+            .map((l) => {
+              const dt = l.created_at ? new Date(l.created_at).toLocaleString() : "";
+              const action = String(l.action || "").replace(/[&<>"]/g, "");
+              const desc = String(l.description || "").replace(/[&<>"]/g, "");
+              return `<div style="padding:0.5rem 0;border-bottom:1px solid var(--t-border,#e2e8f0);display:flex;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+                <div><strong>${action}</strong> — ${desc}</div>
+                <span class="text-xs text-muted">${dt}</span>
+              </div>`;
+            })
+            .join("");
+        })
+        .catch(() => {
+          const container = document.getElementById("activity-logs-list");
+          if (container) container.textContent = "Unable to load activity logs.";
+        });
     }
   </script>
 </body>

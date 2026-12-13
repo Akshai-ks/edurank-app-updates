@@ -16,6 +16,26 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures {
+        buildConfig true
+    }
+    flavorDimensions "role"
+    productFlavors {
+        student {
+            dimension "role"
+            applicationId "com.vivekodayam.edurank"
+            resValue "string", "app_name", "EduRank Student"
+            resValue "string", "title_activity_main", "EduRank Student"
+            buildConfigField "String", "APP_ROLE", "\"student\""
+        }
+        teacher {
+            dimension "role"
+            applicationId "com.vivekodayam.edurank.teacher"
+            resValue "string", "app_name", "EduRank Teacher"
+            resValue "string", "title_activity_main", "EduRank Teacher"
+            buildConfigField "String", "APP_ROLE", "\"teacher\""
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

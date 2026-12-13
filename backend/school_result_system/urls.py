@@ -1,5 +1,7 @@
 """Root URL configuration for school_result_system."""
 
+import logging
+
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -11,6 +13,8 @@ from rest_framework.permissions import AllowAny
 
 from .dashboard_views import teacher_class_dashboard, teacher_dashboard
 from .responses import api_error, api_success
+
+logger = logging.getLogger(__name__)
 
 
 @api_view(["GET"])
@@ -34,8 +38,12 @@ def health_check(request):
     """Return application and database health status."""
     try:
         connection.ensure_connection()
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
         db_status = "connected"
     except Exception as exc:
+        logger.warning("Health check database connection failed: %s", exc)
         return api_error(
             message="Database connection failed.",
             errors={"database": str(exc)},
@@ -70,6 +78,7 @@ urlpatterns = [
     path("api/", include("apps.results.urls")),
     path("api/", include("apps.certificates.urls")),
     path("api/", include("apps.notifications.urls")),
+    path("api/", include("apps.activity_logs.urls")),
 ]
 
 if settings.DEBUG:
