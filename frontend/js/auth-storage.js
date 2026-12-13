@@ -107,6 +107,16 @@ export function clearStudentCachedData() {
   } catch {
     // ignore
   }
+  try {
+    const swrKeys = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith("edurank_swr_")) swrKeys.push(k);
+    }
+    swrKeys.forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    // ignore
+  }
 }
 
 export function clearAuthState() {

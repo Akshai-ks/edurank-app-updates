@@ -1,6 +1,7 @@
 """Teacher Dashboard summary endpoint backed by real database queries."""
 
 from django.apps import apps
+from django.db.models import Count, Q
 from rest_framework.decorators import api_view, permission_classes
 
 from apps.academics.models import AcademicYear, Class, Division, Subject
@@ -36,8 +37,12 @@ def teacher_dashboard(request):
 
     result_pub_model = _safe_model("results", "ResultPublication")
     if result_pub_model:
-        published_results = result_pub_model.objects.filter(status="published").count()
-        draft_results = result_pub_model.objects.exclude(status="published").count()
+        pub_counts = result_pub_model.objects.aggregate(
+            published=Count("id", filter=Q(status="published")),
+            draft=Count("id", filter=~Q(status="published")),
+        )
+        published_results = pub_counts["published"] or 0
+        draft_results = pub_counts["draft"] or 0
     else:
         published_results = 0
         draft_results = 0
@@ -45,33 +50,33 @@ def teacher_dashboard(request):
     recent_activities = []
     activity_model = _safe_model("activity_logs", "ActivityLog")
     if activity_model:
-        qs = activity_model.objects.order_by("-created_at")[:10]
+        qs = activity_model.objects.order_by("-created_at").values("id", "action", "description", "created_at")[:10]
         for item in qs:
-            text = f"{getattr(item, 'action', '')} {getattr(item, 'description', '')}".strip()
+            text = f"{item.get('action', '')} {item.get('description', '')}".strip()
             if not search or search in text.lower():
                 recent_activities.append(
                     {
-                        "id": item.id,
-                        "action": getattr(item, "action", ""),
-                        "description": getattr(item, "description", ""),
-                        "created_at": item.created_at.isoformat() if hasattr(item, "created_at") else None,
+                        "id": item["id"],
+                        "action": item.get("action", ""),
+                        "description": item.get("description", ""),
+                        "created_at": item["created_at"].isoformat() if item.get("created_at") else None,
                     }
                 )
 
     recent_announcements = []
     notification_model = _safe_model("notifications", "Notification")
     if notification_model:
-        qs = notification_model.objects.order_by("-created_at")[:10]
+        qs = notification_model.objects.order_by("-created_at").values("id", "title", "message", "created_at")[:10]
         for item in qs:
-            title = getattr(item, "title", "")
-            message = getattr(item, "message", "")
+            title = item.get("title", "")
+            message = item.get("message", "")
             if not search or search in f"{title} {message}".lower():
                 recent_announcements.append(
                     {
-                        "id": item.id,
+                        "id": item["id"],
                         "title": title,
                         "message": message,
-                        "created_at": item.created_at.isoformat() if hasattr(item, "created_at") else None,
+                        "created_at": item["created_at"].isoformat() if item.get("created_at") else None,
                     }
                 )
 

@@ -5,8 +5,11 @@ are configured; generates short-lived signed URLs without exposing credentials.
 """
 
 import json
+import logging
 import mimetypes
 import os
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,6 +17,10 @@ import urllib.request
 from django.core.files.base import ContentFile
 from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
+
+logger = logging.getLogger(__name__)
+_SIGNED_URL_LOCK = threading.Lock()
+_SIGNED_URL_CACHE = {}
 
 
 @deconstructible
@@ -73,6 +80,8 @@ class SupabasePrivateStorage(Storage):
             headers=headers,
         ):
             pass
+        with _SIGNED_URL_LOCK:
+            _SIGNED_URL_CACHE.pop((self.bucket, clean_name), None)
         return clean_name
 
     def exists(self, name):
@@ -96,6 +105,8 @@ class SupabasePrivateStorage(Storage):
         if not name:
             return
         clean_name = str(name).lstrip("/").replace("\\", "/")
+        with _SIGNED_URL_LOCK:
+            _SIGNED_URL_CACHE.pop((self.bucket, clean_name), None)
         payload = json.dumps({"prefixes": [clean_name]}).encode("utf-8")
         try:
             with self._request(
@@ -118,18 +129,45 @@ class SupabasePrivateStorage(Storage):
     def url(self, name):
         if not name:
             return ""
-        encoded = self._encode_path(name)
+        clean_name = str(name).lstrip("/").replace("\\", "/")
+        cache_key = (self.bucket, clean_name)
+        now = time.monotonic()
+        with _SIGNED_URL_LOCK:
+            cached = _SIGNED_URL_CACHE.get(cache_key)
+            if cached and cached[1] > now:
+                return cached[0]
+
+        encoded = self._encode_path(clean_name)
         payload = json.dumps({"expiresIn": self.signed_url_ttl}).encode("utf-8")
-        with self._request(
-            "POST",
-            f"/storage/v1/object/sign/{self.bucket}/{encoded}",
-            data=payload,
-            headers={"Content-Type": "application/json"},
-        ) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            signed_path = data.get("signedURL") or data.get("signedUrl") or ""
-            if signed_path.startswith("http"):
-                return signed_path
-            if signed_path.startswith("/storage/v1"):
-                return f"{self.base_url}{signed_path}"
-            return f"{self.base_url}/storage/v1{signed_path}"
+        try:
+            with self._request(
+                "POST",
+                f"/storage/v1/object/sign/{self.bucket}/{encoded}",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+            ) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            logger.warning("Failed to sign Supabase Storage URL for %s: %s", clean_name, exc)
+            if exc.code in (400, 404):
+                with _SIGNED_URL_LOCK:
+                    _SIGNED_URL_CACHE[cache_key] = ("", now + 60)
+            return ""
+        except (urllib.error.URLError, TimeoutError) as exc:
+            logger.warning("Failed to sign Supabase Storage URL for %s: %s", clean_name, exc)
+            return ""
+
+        signed_path = data.get("signedURL") or data.get("signedUrl") or ""
+        if not signed_path:
+            return ""
+        if signed_path.startswith("http"):
+            final_url = signed_path
+        elif signed_path.startswith("/storage/v1"):
+            final_url = f"{self.base_url}{signed_path}"
+        else:
+            final_url = f"{self.base_url}/storage/v1{signed_path}"
+
+        ttl = max(60, min(self.signed_url_ttl - 60, 1800))
+        with _SIGNED_URL_LOCK:
+            _SIGNED_URL_CACHE[cache_key] = (final_url, now + ttl)
+        return final_url

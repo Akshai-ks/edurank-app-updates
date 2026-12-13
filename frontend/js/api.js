@@ -124,7 +124,74 @@ function shouldAttemptTokenRefresh(endpoint, responseStatus, options) {
 }
 
 export async function apiRequest(endpoint, options = {}) {
-  const url = `${getApiBaseUrl()}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  const method = (options.method || "GET").toUpperCase();
+  const normEp = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  const isSafeGet = method === "GET" && !options._retried && !options.signal && !options.skipDedup;
+  if (isSafeGet && _inFlightGets.has(normEp)) {
+    return _inFlightGets.get(normEp);
+  }
+
+  const runPromise = _executeApiRequest(normEp, method, options);
+  if (isSafeGet) {
+    _inFlightGets.set(normEp, runPromise);
+    runPromise.finally(() => {
+      if (_inFlightGets.get(normEp) === runPromise) {
+        _inFlightGets.delete(normEp);
+      }
+    });
+  }
+  return runPromise;
+}
+
+const _inFlightGets = new Map();
+
+function _swrKey(endpoint) {
+  const auth = getAuthState();
+  const uid = auth?.user?.id || "anon";
+  const role = auth?.role || "guest";
+  const norm = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  return `edurank_swr_${role}_${uid}_${norm}`;
+}
+
+export function getCachedApiResponse(endpoint, maxAgeMs = 120000) {
+  if (isPublicEndpoint(endpoint)) return null;
+  try {
+    const raw = sessionStorage.getItem(_swrKey(endpoint));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    if (Date.now() - Number(parsed.ts || 0) > maxAgeMs) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedApiResponse(endpoint, data) {
+  if (isPublicEndpoint(endpoint)) return;
+  try {
+    sessionStorage.setItem(_swrKey(endpoint), JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export async function apiRequestWithCache(endpoint, onData, options = {}) {
+  const maxAgeMs = options.maxAgeMs ?? 180000;
+  const cached = getCachedApiResponse(endpoint, maxAgeMs);
+  if (cached && typeof onData === "function") {
+    onData(cached, { fromCache: true });
+  }
+  const fresh = await apiRequest(endpoint, options);
+  setCachedApiResponse(endpoint, fresh);
+  if (typeof onData === "function") {
+    onData(fresh, { fromCache: false });
+  }
+  return fresh;
+}
+
+async function _executeApiRequest(endpoint, method, options = {}) {
+  const url = `${getApiBaseUrl()}${endpoint}`;
   const headers = new Headers(options.headers || {});
 
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
@@ -136,7 +203,6 @@ export async function apiRequest(endpoint, options = {}) {
     headers.set("Authorization", authHeader);
   }
 
-  const method = (options.method || "GET").toUpperCase();
   const timeoutMs = options.timeoutMs ?? 45000;
   const controller = new AbortController();
   const timerId = setTimeout(() => controller.abort(), timeoutMs);

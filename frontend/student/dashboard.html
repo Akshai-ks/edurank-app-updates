@@ -201,7 +201,7 @@
 
   <script type="module">
     import { requireAuth, logoutUser } from "../js/auth.js";
-    import { apiRequest } from "../js/api.js";
+    import { apiRequestWithCache } from "../js/api.js";
     import { escapeHtml, showAlert } from "../js/ui.js";
     import { getDailyQuote } from "../js/components/DailyMotivation.js";
     import { mountLanyard } from "../js/components/Lanyard.js?v=20261210a";
@@ -266,31 +266,19 @@
       breeze: 0.5,
     };
 
-    async function loadStudentDashboard() {
-      const alertBox = document.getElementById("dashboard-alert");
+    let _lanyardMountedKey = null;
+    let _calendarChecked = false;
+
+    function applyStudentToDashboard(stu) {
+      if (!stu) return;
+      const fullName = stu.full_name || "Student";
+      const firstName = fullName.split(/\s+/)[0] || fullName;
+      document.getElementById("stu-welcome").textContent = `Welcome back, ${firstName}!`;
+
       const lanyardStage = document.getElementById("lanyard-stage");
-
-      try {
-        const [dashRes, notifRes] = await Promise.all([
-          apiRequest("/student/dashboard/"),
-          apiRequest("/notifications/").catch(() => null),
-        ]);
-
-        const d = dashRes?.data || {};
-        const stu = d.student || {};
-        const fullName = stu.full_name || "Student";
-        const firstName = fullName.split(/\s+/)[0] || fullName;
-
-        document.getElementById("stu-welcome").textContent = `Welcome back, ${firstName}!`;
-
-        const unread = Number(notifRes?.meta?.unread_count || 0);
-        const pill = document.getElementById("er-unread-pill");
-        if (pill && unread > 0) {
-          pill.textContent = unread > 99 ? "99+" : String(unread);
-          pill.classList.remove("hidden");
-        }
-
-        // Mount interactive 3D Lanyard ID card with authenticated student details & photo
+      const cardKey = `${fullName}|${stu.register_number || ""}|${stu.school_class || ""}|${stu.division || ""}|${stu.photo_url || ""}`;
+      if (cardKey !== _lanyardMountedKey) {
+        _lanyardMountedKey = cardKey;
         mountLanyard(
           lanyardStage,
           {
@@ -307,18 +295,56 @@
           },
           LANYARD_OPTIONS
         );
+      }
+    }
 
-        // Preserve once-per-day full-screen tear-off calendar welcome experience
-        playDailyTearOffCalendar({
-          registerNumber: stu.register_number || "",
-          dailyRevealMeta: d.daily_calendar_reveal || null,
-        });
+    function applyUnreadCount(notifRes) {
+      const unread = Number(notifRes?.meta?.unread_count || 0);
+      const pill = document.getElementById("er-unread-pill");
+      if (!pill) return;
+      if (unread > 0) {
+        pill.textContent = unread > 99 ? "99+" : String(unread);
+        pill.classList.remove("hidden");
+      } else {
+        pill.classList.add("hidden");
+      }
+    }
+
+    async function loadStudentDashboard() {
+      const alertBox = document.getElementById("dashboard-alert");
+      const auth = requireAuth("student", "..");
+      if (auth?.user) {
+        // Render greeting & Lanyard immediately from authenticated session before network completes
+        applyStudentToDashboard(auth.user);
+      }
+
+      const dashPromise = apiRequestWithCache("/student/dashboard/", (dashRes, meta) => {
+        const d = dashRes?.data || {};
+        if (d.student) applyStudentToDashboard(d.student);
+        if (!meta.fromCache && !_calendarChecked) {
+          _calendarChecked = true;
+          playDailyTearOffCalendar({
+            registerNumber: d.student?.register_number || "",
+            dailyRevealMeta: d.daily_calendar_reveal || null,
+          });
+        }
+      });
+
+      const notifPromise = apiRequestWithCache("/notifications/", (notifRes) => {
+        applyUnreadCount(notifRes);
+      }).catch(() => null);
+
+      try {
+        await dashPromise;
+        await notifPromise;
       } catch (err) {
         if (err?.isAuthExpired) {
           window.location.href = "../common/login.html?role=student";
           return;
         }
-        showAlert(alertBox, err.message || "Unable to load your dashboard right now.", "danger");
+        if (!_lanyardMountedKey) {
+          showAlert(alertBox, err.message || "Unable to load your dashboard right now.", "danger");
+        }
       }
     }
 
