@@ -53,7 +53,7 @@ export async function refreshAccessToken() {
 
     const url = `${getApiBaseUrl()}/auth/token/refresh/`;
     const controller = new AbortController();
-    const timerId = setTimeout(() => controller.abort(), 12000);
+    const timerId = setTimeout(() => controller.abort(), 30000);
 
     let response;
     try {
@@ -137,7 +137,7 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   const method = (options.method || "GET").toUpperCase();
-  const timeoutMs = options.timeoutMs ?? 12000;
+  const timeoutMs = options.timeoutMs ?? 45000;
   const controller = new AbortController();
   const timerId = setTimeout(() => controller.abort(), timeoutMs);
 
