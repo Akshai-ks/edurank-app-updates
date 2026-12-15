@@ -275,8 +275,13 @@
       const firstName = fullName.split(/\s+/)[0] || fullName;
       document.getElementById("stu-welcome").textContent = `Welcome back, ${firstName}!`;
 
+      const schoolClass = stu.school_class_name || stu.school_class || "—";
+      const division = stu.division_name || stu.division || "—";
+      const academicYear = stu.academic_year_name || stu.academic_year || "—";
+      const photoBase = String(stu.photo_url || "").split("?")[0];
+
       const lanyardStage = document.getElementById("lanyard-stage");
-      const cardKey = `${fullName}|${stu.register_number || ""}|${stu.school_class || ""}|${stu.division || ""}|${stu.photo_url || ""}`;
+      const cardKey = `${fullName}|${stu.register_number || ""}|${schoolClass}|${division}|${academicYear}|${photoBase}`;
       if (cardKey !== _lanyardMountedKey) {
         _lanyardMountedKey = cardKey;
         mountLanyard(
@@ -284,9 +289,9 @@
           {
             full_name: fullName,
             register_number: stu.register_number || "—",
-            school_class: stu.school_class || "—",
-            division: stu.division || "—",
-            academic_year: stu.academic_year || "—",
+            school_class: schoolClass,
+            division: division,
+            academic_year: academicYear,
             photo_url: stu.photo_url || null,
             school_short_name: "VIVEKODAYAM BHSS",
             school_name: "Vivekodayam Boys Higher Secondary School",

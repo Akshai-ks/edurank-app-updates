@@ -1553,6 +1553,18 @@ export function mountLanyard(
         if (pickCard()) event.preventDefault();
       };
 
+      const onContextLost = (event) => {
+        event.preventDefault();
+        if (!alive) return;
+        alive = false;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        if (document.body.contains(stageEl)) {
+          renderStaticFallback(stageEl, student, onPhotoClick);
+        }
+      };
+
+      canvas.addEventListener("webglcontextlost", onContextLost);
       canvas.addEventListener("pointerdown", onPointerDown);
       canvas.addEventListener("pointermove", onPointerMove);
       canvas.addEventListener("pointerup", onPointerUp);
@@ -1564,8 +1576,11 @@ export function mountLanyard(
       stageEl.appendChild(wrapper);
 
       const resize = () => {
-        view.width = Math.max(1, stageEl.clientWidth);
-        view.height = Math.max(1, stageEl.clientHeight);
+        const rawW = stageEl.clientWidth;
+        const rawH = stageEl.clientHeight;
+        if (rawW <= 0 || rawH <= 0) return;
+        view.width = rawW;
+        view.height = rawH;
         const maxDpr = view.width <= 768 ? 1.5 : 2;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
         renderer.setSize(view.width, view.height, false);
@@ -1598,6 +1613,7 @@ export function mountLanyard(
         resizeObserver.disconnect();
         intersectionObserver.disconnect();
         document.removeEventListener("visibilitychange", onVisibility);
+        canvas.removeEventListener("webglcontextlost", onContextLost);
         canvas.removeEventListener("pointerdown", onPointerDown);
         canvas.removeEventListener("pointermove", onPointerMove);
         canvas.removeEventListener("pointerup", onPointerUp);
@@ -1619,6 +1635,9 @@ export function mountLanyard(
     })
     .catch((err) => {
       console.warn("3D Lanyard fallback active:", err);
+      if (alive && document.body.contains(stageEl) && !stageEl.querySelector(".lanyard-static-portrait")) {
+        renderStaticFallback(stageEl, student, onPhotoClick);
+      }
     });
 
   stageEl._lanyardCleanup = () => {
