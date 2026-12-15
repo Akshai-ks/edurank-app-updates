@@ -4,7 +4,8 @@
  * as well as legacy DRF Token authentication (for Teacher portal compatibility).
  */
 
-import { clearAuthState, getAuthState, setAuthState } from "./auth-storage.js";
+import { clearAuthStateAsync, getAuthState, setAuthState } from "./auth-storage.js";
+import { isCapacitorNative, saveAndOpenNativeFile } from "./capacitor-native.js";
 import { resolveApiBaseUrl } from "./config.js";
 
 export function getApiBaseUrl() {
@@ -84,7 +85,7 @@ export async function refreshAccessToken() {
 
     if (!response.ok || !payload?.data?.access) {
       if (response.status === 401 || response.status === 403) {
-        clearAuthState();
+        await clearAuthStateAsync().catch(() => {});
       }
       const err = new Error(payload?.message || "Session expired. Please sign in again.");
       err.status = response.status;
@@ -251,7 +252,7 @@ async function _executeApiRequest(endpoint, method, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401 && !isPublicEndpoint(endpoint)) {
-      clearAuthState();
+      await clearAuthStateAsync().catch(() => {});
     }
     const message =
       (payload && typeof payload === "object" && payload.message) ||
@@ -309,6 +310,10 @@ export async function downloadApiFile(endpoint, options = {}, defaultFilename = 
   }
 
   const blob = await response.blob();
+  if (isCapacitorNative()) {
+    await saveAndOpenNativeFile(blob, defaultFilename);
+    return;
+  }
   const downloadUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = downloadUrl;

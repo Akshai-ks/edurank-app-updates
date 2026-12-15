@@ -8,6 +8,14 @@
  * - Never logs tokens or exposes them in URLs.
  */
 
+import {
+  getNativePreference,
+  isCapacitorNative,
+  removeNativePreference,
+  setNativePreference,
+} from "./capacitor-native.js";
+import { getAppRoleMode } from "./config.js";
+
 const TEACHER_SESSION_KEY = "srms_auth_state";
 const STUDENT_PERSISTENT_KEY = "edurank_student_session";
 
@@ -87,11 +95,61 @@ export function setAuthState(state) {
       localStorage.setItem(STUDENT_PERSISTENT_KEY, serialized);
       sessionStorage.removeItem(TEACHER_SESSION_KEY);
     }
+    setNativePreference(STUDENT_PERSISTENT_KEY, serialized);
     return;
   }
 
-  // Teacher or other roles: preserve sessionStorage
+  // Teacher or other roles: preserve sessionStorage (and persist in Capacitor Preferences on native)
   sessionStorage.setItem(TEACHER_SESSION_KEY, serialized);
+  setNativePreference(TEACHER_SESSION_KEY, serialized);
+}
+
+export async function hydrateAuthFromNativePreferences() {
+  if (!isCapacitorNative() || getAuthState()) {
+    return getAuthState();
+  }
+  const appRole = getAppRoleMode();
+
+  if (appRole !== "teacher") {
+    const stuRaw = await getNativePreference(STUDENT_PERSISTENT_KEY);
+    if (stuRaw) {
+      try {
+        const parsed = JSON.parse(stuRaw);
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          parsed.role === "student" &&
+          (parsed.access || parsed.refresh || parsed.token)
+        ) {
+          localStorage.setItem(STUDENT_PERSISTENT_KEY, stuRaw);
+          return parsed;
+        }
+      } catch {
+        // ignore malformed
+      }
+    }
+  }
+
+  if (appRole !== "student") {
+    const teaRaw = await getNativePreference(TEACHER_SESSION_KEY);
+    if (teaRaw) {
+      try {
+        const parsed = JSON.parse(teaRaw);
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          parsed.role === "teacher" &&
+          (parsed.token || parsed.access)
+        ) {
+          sessionStorage.setItem(TEACHER_SESSION_KEY, teaRaw);
+          return parsed;
+        }
+      } catch {
+        // ignore malformed
+      }
+    }
+  }
+  return null;
 }
 
 export function clearStudentCachedData() {
@@ -139,4 +197,14 @@ export function clearAuthState() {
     }
   }
   clearStudentCachedData();
+  removeNativePreference(STUDENT_PERSISTENT_KEY);
+  removeNativePreference(TEACHER_SESSION_KEY);
+}
+
+export async function clearAuthStateAsync() {
+  clearAuthState();
+  await Promise.all([
+    removeNativePreference(STUDENT_PERSISTENT_KEY),
+    removeNativePreference(TEACHER_SESSION_KEY),
+  ]);
 }

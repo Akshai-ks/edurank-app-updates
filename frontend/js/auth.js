@@ -7,12 +7,20 @@ import { apiRequest } from "./api.js";
 import { getAppRoleMode } from "./config.js";
 import {
   clearAuthState,
+  clearAuthStateAsync,
   getAuthState,
   hasNativeKeystoreBridge,
+  hydrateAuthFromNativePreferences,
   setAuthState,
 } from "./auth-storage.js";
 
-export { clearAuthState, getAuthState, hasNativeKeystoreBridge, setAuthState };
+export {
+  clearAuthState,
+  getAuthState,
+  hasNativeKeystoreBridge,
+  hydrateAuthFromNativePreferences,
+  setAuthState,
+};
 
 export function getPortalHome(role, prefix = "..") {
   return role === "teacher"
@@ -198,7 +206,7 @@ export async function logoutUser(redirectPath = "../common/login.html", options 
     }
   }
 
-  clearAuthState();
+  await clearAuthStateAsync();
   const target =
     isStudent && redirectPath === "../common/login.html"
       ? "../common/login.html?role=student"

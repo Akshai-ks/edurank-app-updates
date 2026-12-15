@@ -27,6 +27,14 @@
   <script>
     (function () {
       try {
+        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+          setTimeout(function () {
+            if (!window.__edurankSplashHidden && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen) {
+              window.__edurankSplashHidden = true;
+              window.Capacitor.Plugins.SplashScreen.hide({ fadeOutDuration: 200 });
+            }
+          }, 1200);
+        }
         var uaMatch = (navigator.userAgent || "").match(/EduRankApp\/(student|teacher)/i);
         var appRole = window.EDURANK_APP_ROLE || (uaMatch ? uaMatch[1].toLowerCase() : null);
         if (appRole === "teacher") {

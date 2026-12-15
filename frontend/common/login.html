@@ -8,45 +8,8 @@
   <link rel="stylesheet" href="../css/layout.css" />
 </head>
 <body>
-  <!-- Startup Session Verification Overlay (prevents login-page flashing) -->
-  <div id="auth-startup-screen" class="hidden" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:var(--color-bg,#f8fafc);">
-    <div class="card" style="width:100%;max-width:380px;text-align:center;padding:2rem 1.5rem;">
-      <div class="sidebar-logo" style="margin:0 auto 1rem;" aria-hidden="true">ER</div>
-      <h2 id="startup-title" style="margin:0 0 0.4rem;font-size:1.15rem;">Checking your session...</h2>
-      <p id="startup-subtitle" class="text-sm text-muted" style="margin:0 0 1.25rem;">Taking you to your EduRank dashboard.</p>
-      <div id="startup-actions" class="hidden" style="display:flex;gap:0.65rem;justify-content:center;">
-        <button type="button" id="startup-retry-btn" class="btn btn-primary">Retry</button>
-        <button type="button" id="startup-logout-btn" class="btn btn-secondary">Sign Out</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      var hasNative = Boolean(
-        (window.EduRankNativeAuth && window.EduRankNativeAuth.getSession && window.EduRankNativeAuth.getSession()) ||
-        (window.AndroidAuthBridge && window.AndroidAuthBridge.getSession && window.AndroidAuthBridge.getSession())
-      );
-      var hasSaved = false;
-      try {
-        hasSaved = Boolean(
-          hasNative ||
-          localStorage.getItem("edurank_student_session") ||
-          sessionStorage.getItem("srms_auth_state")
-        );
-      } catch (e) {
-        hasSaved = hasNative;
-      }
-      if (hasSaved) {
-        var screen = document.getElementById("auth-startup-screen");
-        if (screen) screen.classList.remove("hidden");
-        document.documentElement.dataset.authChecking = "true";
-      } else {
-        var screenEl = document.getElementById("auth-startup-screen");
-        if (screenEl) screenEl.style.display = "none";
-      }
-    })();
-  </script>
+  <!-- Non-blocking startup script: never hide login form -->
+  <div id="auth-startup-screen" class="hidden" style="display:none;"></div>
 
   <main class="login-page" id="login-main">
     <section class="card login-card" aria-labelledby="login-heading">
@@ -68,6 +31,16 @@
         <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="student">
           Student Login
         </button>
+      </div>
+
+      <div id="session-restore-banner" class="alert alert-info hidden" role="status" style="margin-bottom:0.75rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+          <span id="session-restore-text">Checking saved session...</span>
+          <span id="session-restore-actions" class="hidden" style="display:inline-flex;gap:0.4rem;">
+            <button type="button" id="startup-retry-btn" class="btn btn-secondary" style="padding:0.25rem 0.6rem;font-size:0.78rem;">Retry</button>
+            <button type="button" id="startup-logout-btn" class="btn btn-secondary" style="padding:0.25rem 0.6rem;font-size:0.78rem;">Sign Out</button>
+          </span>
+        </div>
       </div>
 
       <div id="login-feedback" class="alert hidden" role="status"></div>
@@ -94,6 +67,11 @@
                 <option value="">Select class first</option>
               </select>
             </div>
+          </div>
+          <div id="login-options-retry-wrap" class="hidden" style="margin:-0.25rem 0 0.75rem;">
+            <button type="button" id="retry-login-options-btn" class="btn btn-secondary" style="padding:0.35rem 0.75rem;font-size:0.8rem;">
+              Unable to load classes — Tap to Retry
+            </button>
           </div>
           <div class="form-group">
             <label class="form-label" for="student-regno">Register Number</label>
@@ -123,6 +101,7 @@
     import {
       getAuthState,
       getPortalHome,
+      hydrateAuthFromNativePreferences,
       loginStudent,
       loginTeacher,
       logoutUser,
@@ -131,26 +110,21 @@
     import { getAppRoleMode } from "../js/config.js";
     import { escapeHtml, hideAlert, showAlert } from "../js/ui.js";
 
-    const startupScreen = document.getElementById("auth-startup-screen");
-    const startupTitle = document.getElementById("startup-title");
-    const startupSubtitle = document.getElementById("startup-subtitle");
-    const startupActions = document.getElementById("startup-actions");
-    const loginMain = document.getElementById("login-main");
+    const sessionBanner = document.getElementById("session-restore-banner");
+    const sessionBannerText = document.getElementById("session-restore-text");
+    const sessionBannerActions = document.getElementById("session-restore-actions");
 
-    function showLoginForm() {
-      if (startupScreen) {
-        startupScreen.classList.add("hidden");
-        startupScreen.style.display = "none";
-      }
-      if (loginMain) {
-        loginMain.style.display = "";
-      }
+    function hideSessionBanner() {
+      if (sessionBanner) sessionBanner.classList.add("hidden");
     }
 
     async function checkSavedSessionOnLaunch() {
-      const existingAuth = getAuthState();
+      let existingAuth = getAuthState();
+      if (!existingAuth) {
+        existingAuth = await hydrateAuthFromNativePreferences();
+      }
       if (!existingAuth || (!existingAuth.token && !existingAuth.access && !existingAuth.refresh)) {
-        showLoginForm();
+        hideSessionBanner();
         return;
       }
 
@@ -159,14 +133,12 @@
         return;
       }
 
-      if (loginMain) loginMain.style.display = "none";
-      if (startupScreen) {
-        startupScreen.classList.remove("hidden");
-        startupScreen.style.display = "flex";
+      // Non-blocking session check: keep login form visible and usable
+      if (sessionBanner) {
+        sessionBanner.classList.remove("hidden");
+        sessionBannerText.textContent = "Verifying your saved session...";
+        sessionBannerActions?.classList.add("hidden");
       }
-      startupTitle.textContent = "Welcome back to EduRank";
-      startupSubtitle.textContent = "Verifying your session...";
-      startupActions.classList.add("hidden");
 
       const result = await verifyStudentSession();
       if (result.status === "authenticated") {
@@ -182,15 +154,18 @@
       }
 
       if (result.status === "offline") {
-        startupTitle.textContent = "You appear to be offline";
-        startupSubtitle.textContent =
-          "Your student session is saved. Please check your internet connection and tap Retry.";
-        startupActions.classList.remove("hidden");
-        startupActions.style.display = "flex";
+        if (sessionBanner) {
+          sessionBanner.classList.remove("hidden");
+          sessionBannerText.textContent = "Offline — saved session unverified. You can retry or sign in below.";
+          if (sessionBannerActions) {
+            sessionBannerActions.classList.remove("hidden");
+            sessionBannerActions.style.display = "inline-flex";
+          }
+        }
         return;
       }
 
-      showLoginForm();
+      hideSessionBanner();
     }
 
     document.getElementById("startup-retry-btn")?.addEventListener("click", () => {
@@ -259,18 +234,64 @@
 
     classSelect.addEventListener("change", renderDivisionsForClass);
 
+    const LOGIN_OPTIONS_CACHE_KEY = "edurank_login_options_v1";
+    const retryOptionsWrap = document.getElementById("login-options-retry-wrap");
+    const retryOptionsBtn = document.getElementById("retry-login-options-btn");
+
+    function applyLoginOptionsData(data) {
+      const classes = Array.isArray(data?.classes) ? data.classes : [];
+      const divisions = Array.isArray(data?.divisions) ? data.divisions : [];
+      if (!classes.length) return false;
+      const prevClass = classSelect.value;
+      const prevDiv = divisionSelect.value;
+      allDivisions = divisions;
+      classSelect.innerHTML = '<option value="">Select class...</option>' +
+        classes.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+      if (prevClass && classes.some((c) => String(c.id) === String(prevClass))) {
+        classSelect.value = prevClass;
+      }
+      renderDivisionsForClass();
+      if (prevDiv && allDivisions.some((d) => String(d.id) === String(prevDiv))) {
+        divisionSelect.value = prevDiv;
+      }
+      retryOptionsWrap?.classList.add("hidden");
+      return true;
+    }
+
     async function loadLoginOptions() {
+      let hasCached = false;
+      try {
+        const cachedRaw = localStorage.getItem(LOGIN_OPTIONS_CACHE_KEY);
+        if (cachedRaw) {
+          hasCached = applyLoginOptionsData(JSON.parse(cachedRaw));
+        }
+      } catch {
+        hasCached = false;
+      }
+
       try {
         const res = await apiRequest("/auth/login-options/");
-        const classes = res.data?.classes || [];
-        allDivisions = res.data?.divisions || [];
-        classSelect.innerHTML = '<option value="">Select class...</option>' +
-          classes.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
-        renderDivisionsForClass();
+        if (res?.data && applyLoginOptionsData(res.data)) {
+          try {
+            localStorage.setItem(LOGIN_OPTIONS_CACHE_KEY, JSON.stringify(res.data));
+          } catch {
+            // ignore storage quota errors
+          }
+        }
       } catch {
-        classSelect.innerHTML = '<option value="">Unable to load classes</option>';
+        if (!hasCached) {
+          classSelect.innerHTML = '<option value="">Unable to load classes</option>';
+          retryOptionsWrap?.classList.remove("hidden");
+        }
       }
     }
+
+    retryOptionsBtn?.addEventListener("click", () => {
+      retryOptionsWrap?.classList.add("hidden");
+      classSelect.innerHTML = '<option value="">Loading classes...</option>';
+      loadLoginOptions();
+      runHealthCheck();
+    });
 
     document.getElementById("login-form").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -314,21 +335,42 @@
       }
     });
 
-    checkApiHealth()
-      .then((res) => {
-        if (res?.success && res?.data?.status === "ok") {
-          statusBadge.className = "badge badge-success";
-          statusBadge.textContent = "API Connected";
-        } else {
-          statusBadge.className = "badge badge-warning";
-          statusBadge.textContent = "API Degraded";
-        }
-      })
-      .catch(() => {
-        statusBadge.className = "badge badge-danger";
-        statusBadge.textContent = "API Offline";
-      });
+    let _healthChecking = false;
+    function runHealthCheck() {
+      if (_healthChecking) return;
+      _healthChecking = true;
+      statusBadge.className = "badge badge-neutral";
+      statusBadge.textContent = "Checking API...";
+      checkApiHealth()
+        .then((res) => {
+          if (res?.success && res?.data?.status === "ok") {
+            statusBadge.className = "badge badge-success";
+            statusBadge.textContent = "API Connected";
+            statusBadge.style.cursor = "default";
+          } else {
+            statusBadge.className = "badge badge-warning";
+            statusBadge.textContent = "API Degraded (Retry)";
+            statusBadge.style.cursor = "pointer";
+          }
+        })
+        .catch(() => {
+          statusBadge.className = "badge badge-danger";
+          statusBadge.textContent = "API Offline (Retry)";
+          statusBadge.style.cursor = "pointer";
+        })
+        .finally(() => {
+          _healthChecking = false;
+        });
+    }
 
+    statusBadge?.addEventListener("click", () => {
+      if (statusBadge.textContent.includes("Retry")) {
+        runHealthCheck();
+        loadLoginOptions();
+      }
+    });
+
+    runHealthCheck();
     loadLoginOptions();
   </script>
 </body>

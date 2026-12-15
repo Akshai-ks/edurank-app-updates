@@ -11,11 +11,24 @@
 <body class="t-body">
   <main class="login-page">
     <section class="card login-card" style="border-top:4px solid var(--t-navy-900);">
-      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
-        <span class="t-logo" aria-hidden="true">VB</span>
-        <div>
-          <h1 style="margin:0;font-size:1.2rem;color:var(--t-navy-900);">Teacher Login</h1>
-          <p class="text-xs text-muted" style="margin:0;">Vivekodayam Boys Higher Secondary School</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.25rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <span class="t-logo" aria-hidden="true">VB</span>
+          <div>
+            <h1 style="margin:0;font-size:1.2rem;color:var(--t-navy-900);">Teacher Login</h1>
+            <p class="text-xs text-muted" style="margin:0;">Vivekodayam Boys Higher Secondary School</p>
+          </div>
+        </div>
+        <span id="teacher-api-badge" class="badge badge-neutral">Checking API...</span>
+      </div>
+
+      <div id="teacher-session-banner" class="alert alert-info hidden" role="status" style="margin-bottom:0.75rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+          <span id="teacher-session-text">Verifying saved teacher session...</span>
+          <span id="teacher-session-actions" class="hidden" style="display:inline-flex;gap:0.4rem;">
+            <button type="button" id="teacher-session-retry-btn" class="btn btn-secondary" style="padding:0.25rem 0.6rem;font-size:0.78rem;">Retry</button>
+            <button type="button" id="teacher-session-logout-btn" class="btn btn-secondary" style="padding:0.25rem 0.6rem;font-size:0.78rem;">Sign Out</button>
+          </span>
         </div>
       </div>
 
@@ -59,13 +72,113 @@
   </main>
 
   <script type="module">
-    import { getAuthState, loginTeacher } from "../js/auth.js";
+    import { apiRequest, checkApiHealth } from "../js/api.js";
+    import {
+      clearAuthStateAsync,
+      getAuthState,
+      hydrateAuthFromNativePreferences,
+      loginTeacher,
+    } from "../js/auth.js";
     import { hideAlert, showAlert } from "../js/ui.js";
 
-    const existing = getAuthState();
-    if (existing?.token && existing.role === "teacher") {
-      window.location.href = "./select-class.html";
+    const apiBadge = document.getElementById("teacher-api-badge");
+    let _checkingTeacherApi = false;
+    function checkTeacherApi() {
+      if (_checkingTeacherApi || !apiBadge) return;
+      _checkingTeacherApi = true;
+      apiBadge.className = "badge badge-neutral";
+      apiBadge.textContent = "Checking API...";
+      checkApiHealth()
+        .then((res) => {
+          if (res?.success && res?.data?.status === "ok") {
+            apiBadge.className = "badge badge-success";
+            apiBadge.textContent = "API Connected";
+            apiBadge.style.cursor = "default";
+          } else {
+            apiBadge.className = "badge badge-warning";
+            apiBadge.textContent = "API Degraded (Retry)";
+            apiBadge.style.cursor = "pointer";
+          }
+        })
+        .catch(() => {
+          apiBadge.className = "badge badge-danger";
+          apiBadge.textContent = "API Offline (Retry)";
+          apiBadge.style.cursor = "pointer";
+        })
+        .finally(() => {
+          _checkingTeacherApi = false;
+        });
     }
+    apiBadge?.addEventListener("click", () => {
+      if (apiBadge.textContent.includes("Retry")) checkTeacherApi();
+    });
+    checkTeacherApi();
+
+    const sessionBanner = document.getElementById("teacher-session-banner");
+    const sessionText = document.getElementById("teacher-session-text");
+    const sessionActions = document.getElementById("teacher-session-actions");
+    let _verifyingTeacherSession = false;
+
+    function hideTeacherSessionBanner() {
+      if (sessionBanner) sessionBanner.classList.add("hidden");
+    }
+
+    async function verifySavedTeacherSession() {
+      if (_verifyingTeacherSession) return;
+      _verifyingTeacherSession = true;
+      try {
+        let auth = getAuthState();
+        if (!auth) {
+          auth = await hydrateAuthFromNativePreferences();
+        }
+        if (!auth || auth.role !== "teacher" || !auth.token) {
+          hideTeacherSessionBanner();
+          return;
+        }
+
+        if (sessionBanner) {
+          sessionBanner.classList.remove("hidden");
+          sessionText.textContent = "Verifying saved teacher session...";
+          sessionActions?.classList.add("hidden");
+        }
+
+        const profileRes = await apiRequest("/auth/profile/", { method: "GET" });
+        if (profileRes?.data?.role === "teacher") {
+          window.location.href = "./select-class.html";
+          return;
+        }
+
+        await clearAuthStateAsync().catch(() => {});
+        hideTeacherSessionBanner();
+      } catch (err) {
+        if (err?.status === 401 || err?.status === 403 || err?.isAuthExpired) {
+          await clearAuthStateAsync().catch(() => {});
+          hideTeacherSessionBanner();
+          return;
+        }
+        if (sessionBanner) {
+          sessionBanner.classList.remove("hidden");
+          sessionText.textContent = "Offline — saved teacher session unverified. Retry or sign in below.";
+          if (sessionActions) {
+            sessionActions.classList.remove("hidden");
+            sessionActions.style.display = "inline-flex";
+          }
+        }
+      } finally {
+        _verifyingTeacherSession = false;
+      }
+    }
+
+    document.getElementById("teacher-session-retry-btn")?.addEventListener("click", () => {
+      verifySavedTeacherSession();
+      checkTeacherApi();
+    });
+    document.getElementById("teacher-session-logout-btn")?.addEventListener("click", async () => {
+      await clearAuthStateAsync().catch(() => {});
+      hideTeacherSessionBanner();
+    });
+
+    verifySavedTeacherSession();
 
     const alertEl = document.getElementById("login-alert");
     const loginBtn = document.getElementById("login-btn");
